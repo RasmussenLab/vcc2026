@@ -433,6 +433,14 @@ ul.team li{margin:0}
 .affil span{min-width:0}
 .affil sup{margin:0 2px 0 0; color:var(--ink)}
 .byline.date{margin-top:.45em; font-size:.84rem}
+
+/* personal thoughts */
+.thoughts{display:grid; gap:24px; margin:16px 0 8px}
+.thought{margin:0; padding:2px 0 2px 20px; border-left:3px solid var(--ink); min-width:0; max-width:68ch}
+.thought blockquote{margin:0}
+.thought blockquote p{margin:0; font-size:1.02rem; line-height:1.62}
+.thought figcaption{margin-top:10px; font:.86rem/1.4 var(--sans); color:var(--ink2)}
+.thought figcaption b{color:var(--ink); font-weight:600}
 </style>
 </head>
 <body>
@@ -442,7 +450,7 @@ ul.team li{margin:0}
   <h1>How we finished fifth in the Virtual Cell Challenge 2026</h1>
   <p class="dek">We predicted how cells respond when a gene is switched off, in cell lines nobody had ever perturbed. Here are the ten ideas that mattered, each with a toy you can play with.</p>
   <p class="byline"><b><a href="https://www.linkedin.com/in/dewei-hu-65a717197/" target="_blank" rel="noopener">Dewei Hu</a><sup>1</sup>, <a href="https://www.linkedin.com/in/marc-pielies-avell%C3%AD-93aa851a1/" target="_blank" rel="noopener">Marc Pielies Avelli</a><sup>1,2</sup>, <a href="https://www.linkedin.com/in/yitang-developer0620/" target="_blank" rel="noopener">Yi Tang</a><sup>3</sup>, <a href="https://www.linkedin.com/in/foteini-aktypi-8746977a/" target="_blank" rel="noopener">Foteini Aktypi</a><sup>1</sup> and Niklas Höppner<sup>1</sup></b></p>
-  <p class="affil"><span><sup>1</sup> Novo Nordisk Foundation Center for Basic Metabolic Research (CBMR), University of Copenhagen</span> <span><sup>2</sup> <a href="https://cmbio.io/" target="_blank" rel="noopener">Cmbio</a></span> <span><sup>3</sup> Independent researcher</span></p>
+  <p class="affil"><span><sup>1</sup> <a href="https://cbmr.ku.dk/" target="_blank" rel="noopener">Novo Nordisk Foundation Center for Basic Metabolic Research (CBMR)</a>, University of Copenhagen</span> <span><sup>2</sup> <a href="https://cmbio.io/" target="_blank" rel="noopener">Cmbio</a></span> <span><sup>3</sup> Independent researcher</span></p>
   <p class="byline date">November 2026 · <a href="#team">Meet the team</a></p>
   <div class="stats" role="list">
     <div class="stat" role="listitem"><b>5th</b><span>of 805 entries on the final test set</span></div>
@@ -473,6 +481,7 @@ ul.team li{margin:0}
     <li><a href="#part3"><span>III</span>What we learned</a>
       <ol>
         <li><a href="#i10">10 · Data beat model size</a></li>
+        <li><a href="#personal">Personal thoughts</a></li>
       </ol></li>
     <li><a href="#team"><span>IV</span>The team</a></li>
   </ol>
@@ -752,6 +761,18 @@ ul.team li{margin:0}
   <p>What would move the field next is <strong>direction</strong>: which genes go <span class="cc up">up</span> and which go <span class="cc down">down</span> in a given line. Four of the six metrics reward it, and it is what transfers worst between lines. More screens in diverse lines, each paired with the line's baseline state, would let models learn when a response flips, not only what the average looks like.</p>
 </article>
 
+<h3 id="personal">Personal thoughts</h3>
+<div class="thoughts">
+  <figure class="thought">
+    <blockquote><p>I’m glad to see that our biological insights + classic machine learning models + agentic autoresearch finally worked in a good way. Not all of our ideas worked, but they are just as important as the ideas that worked. Sometimes, knowing what doesn’t work and why helps us understand what might work better. In the virtual cell challenge, I also feel the top models are doing something very similar: taking the perturbation effect from known cells, transferring it to the new cell lines, and calibrating the expression values. At the current data scale, biological insights still matter more than the model architecture and number of parameters.</p></blockquote>
+    <figcaption><b>Dewei Hu</b> · <a href="https://cbmr.ku.dk/" target="_blank" rel="noopener">CBMR</a>, University of Copenhagen</figcaption>
+  </figure>
+  <figure class="thought">
+    <blockquote><p>It is hard to predict what the virtual cell modeling field will benefit the most from next month: more data, better algorithms and metrics, or more compute. These things change extremely fast in the age of AI. Our willingness to change our beliefs based on new evidence and act accordingly is put to the test, and it is a truly humbling experience as a scientist. We need more biologists involved in this endeavor. Specifically, we are in dire need of clarity on what we actually want to get out of these models for them to have a real societal impact.</p></blockquote>
+    <figcaption><b>Marc Pielies Avelli</b> · <a href="https://cmbio.io/" target="_blank" rel="noopener">Cmbio</a></figcaption>
+  </figure>
+</div>
+
 </section>
 
 <section class="part" id="team">
@@ -761,11 +782,11 @@ ul.team li{margin:0}
   <figcaption>From left: <a href="https://www.linkedin.com/in/simon-rasmussen-6a86191/" target="_blank" rel="noopener">Simon Rasmussen</a> (PI), Marc Pielies Avelli, Foteini Aktypi, Dewei Hu, Niklas Höppner and <a href="https://www.linkedin.com/in/tune-pers-a97965196/" target="_blank" rel="noopener">Tune H. Pers</a> (PI).</figcaption>
 </figure>
 <ul class="team" aria-label="Team members">
-  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/dewei-hu-65a717197/" target="_blank" rel="noopener">Dewei Hu</a></div><div class="rl">Novo Nordisk Foundation Center for Basic Metabolic Research (CBMR), University of Copenhagen</div></div></li>
-  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/marc-pielies-avell%C3%AD-93aa851a1/" target="_blank" rel="noopener">Marc Pielies Avelli</a></div><div class="rl">Digital biology scientist at <a href="https://cmbio.io/" target="_blank" rel="noopener">Cmbio</a>; previously a PhD student at CBMR</div></div></li>
+  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/dewei-hu-65a717197/" target="_blank" rel="noopener">Dewei Hu</a></div><div class="rl"><a href="https://cbmr.ku.dk/" target="_blank" rel="noopener">Novo Nordisk Foundation Center for Basic Metabolic Research (CBMR)</a>, University of Copenhagen</div></div></li>
+  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/marc-pielies-avell%C3%AD-93aa851a1/" target="_blank" rel="noopener">Marc Pielies Avelli</a></div><div class="rl">Digital biology scientist at <a href="https://cmbio.io/" target="_blank" rel="noopener">Cmbio</a>; previously a PhD student at <a href="https://cbmr.ku.dk/" target="_blank" rel="noopener">CBMR</a></div></div></li>
   <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/yitang-developer0620/" target="_blank" rel="noopener">Yi Tang</a></div><div class="rl">Independent researcher</div></div></li>
-  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/foteini-aktypi-8746977a/" target="_blank" rel="noopener">Foteini Aktypi</a></div><div class="rl">CBMR, University of Copenhagen</div></div></li>
-  <li class="member"><div><div class="nm">Niklas Höppner</div><div class="rl">CBMR, University of Copenhagen</div></div></li>
+  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/foteini-aktypi-8746977a/" target="_blank" rel="noopener">Foteini Aktypi</a></div><div class="rl"><a href="https://cbmr.ku.dk/" target="_blank" rel="noopener">CBMR</a>, University of Copenhagen</div></div></li>
+  <li class="member"><div><div class="nm">Niklas Höppner</div><div class="rl"><a href="https://cbmr.ku.dk/" target="_blank" rel="noopener">CBMR</a>, University of Copenhagen</div></div></li>
 </ul>
 <p><strong>Contact:</strong> <a href="mailto:dewei.hu@sund.ku.dk">dewei.hu@sund.ku.dk</a></p>
 <p>We thank the Arc Institute for running the challenge, and everyone who released the screens our model is built on.</p>
