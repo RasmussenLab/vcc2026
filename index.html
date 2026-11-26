@@ -426,6 +426,13 @@ main ul.team{list-style:none; padding:0; max-width:none; margin:0 0 22px}
 ul.team li{margin:0}
 .member .nm a{color:var(--ink); text-decoration-color:var(--link)}
 .member .nm a:hover{color:var(--link)}
+
+/* numbered affiliations under the byline */
+.byline sup, .affil sup{font:600 .72em/0 var(--sans); vertical-align:super; margin-left:1px}
+.affil{font:.84rem/1.5 var(--sans); color:var(--ink2); max-width:80ch; margin:.3em 0 0; display:flex; flex-wrap:wrap; column-gap:1.1em; row-gap:.1em}
+.affil span{min-width:0}
+.affil sup{margin:0 2px 0 0; color:var(--ink)}
+.byline.date{margin-top:.45em; font-size:.84rem}
 </style>
 </head>
 <body>
@@ -434,7 +441,9 @@ ul.team li{margin:0}
   <p class="kicker">C-team · Virtual Cell Challenge 2026 · Ten ideas you can play with</p>
   <h1>How we finished fifth in the Virtual Cell Challenge 2026</h1>
   <p class="dek">We predicted how cells respond when a gene is switched off, in cell lines nobody had ever perturbed. Here are the ten ideas that mattered, each with a toy you can play with.</p>
-  <p class="byline"><b><a href="https://www.linkedin.com/in/dewei-hu-65a717197/" target="_blank" rel="noopener">Dewei Hu</a>, <a href="https://www.linkedin.com/in/marc-pielies-avell%C3%AD-93aa851a1/" target="_blank" rel="noopener">Marc Pielies Avelli</a>, <a href="https://www.linkedin.com/in/yitang-developer0620/" target="_blank" rel="noopener">Yi Tang</a>, <a href="https://www.linkedin.com/in/foteini-aktypi-8746977a/" target="_blank" rel="noopener">Foteini Aktypi</a> and Niklas Höppner</b> · From the Novo Nordisk Foundation Center for Basic Metabolic Research (CBMR) at the University of Copenhagen, Cmbio and independent research · November 2026 · <a href="#team">Meet the team</a></p>
+  <p class="byline"><b><a href="https://www.linkedin.com/in/dewei-hu-65a717197/" target="_blank" rel="noopener">Dewei Hu</a><sup>1</sup>, <a href="https://www.linkedin.com/in/marc-pielies-avell%C3%AD-93aa851a1/" target="_blank" rel="noopener">Marc Pielies Avelli</a><sup>1,2</sup>, <a href="https://www.linkedin.com/in/yitang-developer0620/" target="_blank" rel="noopener">Yi Tang</a><sup>3</sup>, <a href="https://www.linkedin.com/in/foteini-aktypi-8746977a/" target="_blank" rel="noopener">Foteini Aktypi</a><sup>1</sup> and Niklas Höppner<sup>1</sup></b></p>
+  <p class="affil"><span><sup>1</sup> Novo Nordisk Foundation Center for Basic Metabolic Research (CBMR), University of Copenhagen</span> <span><sup>2</sup> <a href="https://cmbio.io/" target="_blank" rel="noopener">Cmbio</a></span> <span><sup>3</sup> Independent researcher</span></p>
+  <p class="byline date">November 2026 · <a href="#team">Meet the team</a></p>
   <div class="stats" role="list">
     <div class="stat" role="listitem"><b>5th</b><span>of 805 entries on the final test set</span></div>
     <div class="stat" role="listitem"><b>0.3193</b><span>overall score on three unseen cell lines</span></div>
