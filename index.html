@@ -1,0 +1,1829 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C-team at VCC 2026 (interactive)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="How C-team finished fifth in the Arc Institute's Virtual Cell Challenge 2026: public CRISPR screens, a transfer map, gradient-boosted trees and a cell builder that moves counts without changing totals.">
+<meta property="og:title" content="How we finished fifth in the Virtual Cell Challenge 2026: ten ideas you can play with">
+<meta property="og:description" content="Predicting CRISPRi knockdowns in cell lines nobody has perturbed, with public screens and no large model.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://rasmussenlab.github.io/vcc2026/">
+<meta property="og:image" content="https://rasmussenlab.github.io/vcc2026/vcc_team.jpg">
+<meta property="og:image:alt" content="The C-team and their PIs at CBMR, University of Copenhagen.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://rasmussenlab.github.io/vcc2026/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#fcfcfb; --surface:#f4f3ef; --surface2:#ebe9e3;
+  --ink:#0b0b0b; --ink2:#52514e; --ink3:#898781;
+  --rule:#e1e0d9; --grid:#e1e0d9; --axis:#c3c2b7;
+  --blue:#2a78d6; --orange:#eb6834; --dgrey:#b4b3ab;
+  --blue-soft:rgba(42,120,214,.10); --band:rgba(42,120,214,.16);
+  --link:#1b5cad; --tip-bg:#0b0b0b; --tip-fg:#fcfcfb;
+  --up:#e34948; --down:#2a78d6; --avg:#6b3fa0; --cell:#eda100; --cell-deep:#b57a00; --meas:#13a39a; --noise:#b4b3ab;
+  --up-soft:rgba(227,73,72,.10); --down-soft:rgba(42,120,214,.10); --avg-soft:rgba(107,63,160,.11); --cell-soft:rgba(237,161,0,.16); --meas-soft:rgba(19,163,154,.13);
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"Archivo", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#1a1a19; --surface:#222220; --surface2:#2b2b29;
+    --ink:#f0efec; --ink2:#c3c2b7; --ink3:#8f8e87;
+    --rule:#2c2c2a; --grid:#2c2c2a; --axis:#383835;
+    --blue:#3987e5; --orange:#d95926; --dgrey:#5e5d58;
+    --blue-soft:rgba(57,135,229,.16); --band:rgba(57,135,229,.24);
+    --link:#86b6f0; --tip-bg:#f0efec; --tip-fg:#1a1a19;
+    --up:#e8607a; --down:#3987e5; --avg:#a07ee0; --cell:#b08b00; --cell-deep:#d4a72c; --meas:#1c9e96; --noise:#5e5d58;
+    --up-soft:rgba(232,96,122,.14); --down-soft:rgba(57,135,229,.15); --avg-soft:rgba(160,126,224,.17); --cell-soft:rgba(176,139,0,.22); --meas-soft:rgba(28,158,150,.18);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#1a1a19; --surface:#222220; --surface2:#2b2b29;
+  --ink:#f0efec; --ink2:#c3c2b7; --ink3:#8f8e87;
+  --rule:#2c2c2a; --grid:#2c2c2a; --axis:#383835;
+  --blue:#3987e5; --orange:#d95926; --dgrey:#5e5d58;
+  --blue-soft:rgba(57,135,229,.16); --band:rgba(57,135,229,.24);
+  --link:#86b6f0; --tip-bg:#f0efec; --tip-fg:#1a1a19;
+  --up:#e8607a; --down:#3987e5; --avg:#a07ee0; --cell:#b08b00; --cell-deep:#d4a72c; --meas:#1c9e96; --noise:#5e5d58;
+  --up-soft:rgba(232,96,122,.14); --down-soft:rgba(57,135,229,.15); --avg-soft:rgba(160,126,224,.17); --cell-soft:rgba(176,139,0,.22); --meas-soft:rgba(28,158,150,.18);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--serif); font-size:1.0625rem; line-height:1.66; font-optical-sizing:auto}
+img{max-width:100%}
+[hidden]{display:none!important}
+a{color:var(--link); text-decoration-thickness:1px; text-underline-offset:2px}
+a:hover{text-decoration-thickness:2px}
+.wrap{max-width:1180px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+
+/* masthead */
+.masthead{padding-block:56px 0}
+.kicker{font:500 .78rem/1.3 var(--mono); letter-spacing:.07em; text-transform:uppercase; color:var(--ink2); margin:0}
+h1{font-family:var(--sans); font-weight:800; font-size:clamp(2.1rem, 5.2vw, 3.7rem); line-height:1.03; letter-spacing:-.025em; margin:.35em 0 .4em; max-width:17ch; text-wrap:balance}
+.dek{font-size:clamp(1.1rem, 1.8vw, 1.3rem); line-height:1.5; color:var(--ink2); max-width:58ch; margin:0 0 1.1em}
+.byline{font:.95rem/1.5 var(--sans); color:var(--ink2); max-width:80ch; margin:0}
+.byline b{color:var(--ink); font-weight:600}
+.stats{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); margin-top:32px; border-top:2px solid var(--ink); border-bottom:1px solid var(--rule)}
+.stat{padding:14px 16px 16px 0; min-width:0}
+.stat + .stat{padding-left:16px; border-left:1px solid var(--rule)}
+.stat b{display:block; font:600 clamp(1.5rem, 3vw, 2.1rem)/1.1 var(--mono); letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+.stat span{display:block; margin-top:6px; font:.84rem/1.35 var(--sans); color:var(--ink2)}
+@media (max-width:760px){
+  .stats{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .stat:nth-child(3){padding-left:0; border-left:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--rule)}
+}
+
+/* layout */
+.layout{display:block; padding-block:8px 64px}
+.toc{font-family:var(--sans); font-size:.88rem; margin:24px 0 8px}
+.toc ol{list-style:none; margin:0; padding:0}
+.toc > ol{display:flex; flex-wrap:wrap; gap:8px}
+.toc > ol > li > a{display:inline-block; padding:6px 12px; border:1px solid var(--rule); border-radius:999px; color:var(--ink); text-decoration:none}
+.toc > ol > li > a span{font-family:var(--mono); color:var(--ink3); margin-right:6px}
+.toc ol ol{display:none}
+.toc a.on{border-color:var(--ink)}
+@media (min-width:1180px){
+  .layout{display:grid; grid-template-columns:200px minmax(0,1fr); gap:56px}
+  .toc{position:sticky; top:24px; align-self:start; max-height:calc(100vh - 48px); overflow:auto; margin-top:48px}
+  .toc > ol{display:block}
+  .toc > ol > li{margin-bottom:14px}
+  .toc > ol > li > a{border:0; padding:0; font-weight:700; border-radius:0}
+  .toc ol ol{display:block; margin-top:6px; padding-left:22px}
+  .toc ol ol a{display:block; padding:2px 0; color:var(--ink2); text-decoration:none; line-height:1.35}
+  .toc a.on{color:var(--ink); text-decoration:underline; text-underline-offset:3px}
+  .toc ol ol a:hover{color:var(--ink)}
+}
+main{min-width:0; max-width:900px}
+
+/* type */
+section.part{padding-top:44px; margin-top:44px; border-top:1px solid var(--rule)}
+section.part:first-child{border-top:0; margin-top:0}
+h2{font-family:var(--sans); font-weight:800; font-size:clamp(1.75rem, 3.4vw, 2.4rem); line-height:1.08; letter-spacing:-.02em; margin:0 0 .7em; text-wrap:balance}
+h2 .n{display:block; font:500 .78rem/1 var(--mono); letter-spacing:.09em; color:var(--ink3); margin-bottom:.9em}
+h3{font-family:var(--sans); font-weight:700; font-size:1.32rem; line-height:1.25; letter-spacing:-.01em; margin:2.3em 0 .55em; text-wrap:balance; scroll-margin-top:24px}
+h3 .n{font:500 .85rem var(--mono); color:var(--ink3); margin-right:.5em; letter-spacing:0}
+h4{font-family:var(--sans); font-weight:700; font-size:1.06rem; line-height:1.3; margin:1.8em 0 .35em; text-wrap:balance}
+main p, main ul, main ol:not(.steps):not(.mlist), main blockquote{max-width:68ch}
+main p{margin:0 0 1em}
+main ul, main ol{padding-left:1.25em; margin:0 0 1.1em}
+main li{margin-bottom:.4em}
+main li::marker{color:var(--ink3)}
+strong{font-weight:600}
+.lead{font-size:1.16rem; line-height:1.6}
+.num-i{font-family:var(--mono); font-size:.92em; font-variant-numeric:tabular-nums}
+sup.ref{font:500 .7em var(--mono); line-height:0}
+sup.ref a{text-decoration:none}
+
+/* callouts */
+.callout{border-left:3px solid var(--blue); background:var(--surface); padding:14px 18px; border-radius:0 10px 10px 0; margin:26px 0; max-width:68ch; font:.97rem/1.55 var(--sans)}
+.callout p{margin:0 0 .6em; font-family:var(--sans)}
+.callout p:last-child, .callout ul:last-child{margin-bottom:0}
+.callout ul{font-family:var(--sans)}
+.callout .h{display:block; font:600 .72rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); margin-bottom:6px}
+.callout.neutral{border-left-color:var(--ink3)}
+.todo{border:1.5px dashed var(--ink3); border-radius:10px; padding:16px 18px; color:var(--ink2); font:.95rem/1.55 var(--sans); max-width:68ch; margin:20px 0}
+.todo b{color:var(--ink)}
+.ph{font-family:var(--mono); font-size:.85em; background:var(--surface2); padding:1px 6px; border-radius:4px; color:var(--ink2)}
+
+/* figures */
+.fig{margin:34px 0 40px; padding-top:12px; border-top:2px solid var(--ink); position:relative}
+.fig-label{font:500 .74rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); margin:0}
+.fig-title{font:700 1.08rem/1.3 var(--sans); margin:.3em 0 .9em; max-width:62ch; text-wrap:balance}
+.fig figcaption{font:.88rem/1.5 var(--sans); color:var(--ink2); margin-top:14px; max-width:74ch}
+.plot{position:relative; width:100%; min-height:40px}
+.tip{position:absolute; z-index:5; pointer-events:none; background:var(--tip-bg); color:var(--tip-fg); font:.8rem/1.4 var(--sans); padding:7px 10px; border-radius:6px; max-width:270px; box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.tip b{font-weight:600}
+.tip .m{font-family:var(--mono)}
+.legend{display:flex; flex-wrap:wrap; gap:6px 18px; font:.84rem/1.4 var(--sans); color:var(--ink2); margin:0 0 10px; padding:0; list-style:none}
+.legend li{display:flex; align-items:center; gap:7px; margin:0}
+.sw{display:inline-block; width:12px; height:12px; border-radius:3px; flex:none}
+.sw.blue{background:var(--blue)} .sw.orange{background:var(--orange)} .sw.grey{background:var(--dgrey)}
+.sw.line{height:2px; width:18px; border-radius:1px}
+.sw.ln-grey{background:var(--ink3)}
+.sw.band{background:var(--band); border-top:2px solid var(--blue); border-bottom:2px solid var(--blue); height:12px; border-radius:0}
+.sw.out{background:transparent; border:2px solid var(--orange)}
+.sw.circ{border-radius:50%}
+.data-table{margin-top:10px; font-family:var(--sans); font-size:.86rem}
+.data-table summary{cursor:pointer; color:var(--ink2)}
+
+/* svg charts */
+.ch{display:block; overflow:visible; font-family:var(--sans)}
+.ch text{fill:var(--ink2); font-size:12px}
+.ch .tick{fill:var(--ink3); font-size:11px; font-family:var(--mono)}
+.ch .lab{fill:var(--ink); font-size:13px; font-weight:500}
+.ch .lab.strong{font-weight:700}
+.ch .sub{fill:var(--ink3); font-size:11px}
+.ch .grp{fill:var(--ink2); font-size:10.5px; font-weight:600; letter-spacing:.08em; font-family:var(--mono)}
+.ch .val{fill:var(--ink2); font-size:12px; font-family:var(--mono)}
+.ch .val.strong{fill:var(--ink); font-weight:600}
+.ch .note{fill:var(--ink2); font-size:12px}
+.ch .ttl{fill:var(--ink2); font-size:11.5px}
+.ch .grid{stroke:var(--grid); stroke-width:1}
+.ch .axis{stroke:var(--axis); stroke-width:1}
+.ch .f-blue{fill:var(--blue)} .ch .f-orange{fill:var(--orange)} .ch .f-grey{fill:var(--dgrey)}
+.ch .s-blue{stroke:var(--blue); stroke-width:2; fill:none; stroke-linejoin:round}
+.ch .s-grey{stroke:var(--ink3); stroke-width:2; fill:none}
+.ch .ref{stroke:var(--ink3); stroke-width:1.5; fill:none; pointer-events:none}
+.ch .band{fill:var(--band)}
+.ch .conn{stroke:var(--axis); stroke-width:2}
+.ch .hit{fill:transparent}
+.ch .hover-bg{fill:var(--surface)}
+.ch .ring{fill:none; stroke:var(--ink); stroke-width:1.5}
+.ch .cross{stroke:var(--ink3); stroke-width:1}
+.ch .tag{fill:var(--bg); stroke:var(--ink2); stroke-width:1.5}
+.ch .tagt{fill:var(--ink); font:600 11px var(--mono)}
+/* diagram */
+.ctx-wrap{display:flex; flex-wrap:wrap; gap:20px 32px}
+.ctx-panel{flex:1 1 300px; min-width:0; max-width:430px}
+.ctx-panel h4{margin:0 0 .2em; font-size:1rem}
+.ctx-panel p{font:.86rem/1.45 var(--sans); color:var(--ink2); margin:.5em 0 0}
+.ch.diag{width:100%; height:auto}
+.ch .m-meas{fill:var(--blue)} .ch .m-meas.faint{fill-opacity:.4}
+.ch .m-ctrl{fill:var(--dgrey)}
+.ch .m-pred{fill:none; stroke:var(--orange); stroke-width:2}
+.ch .m-gap{fill:none; stroke:var(--axis); stroke-width:1.5}
+.ch .m-q{fill:var(--ink2); font:600 11px var(--mono)}
+.ch .dst-band{fill:var(--surface2)}
+.ch .rowlab{fill:var(--ink2); font-size:12px}
+.ch .rowlab.dst{fill:var(--ink); font-weight:700}
+
+/* tables */
+.tbl{overflow-x:auto; margin:22px 0 30px; -webkit-overflow-scrolling:touch}
+table{border-collapse:collapse; width:100%; min-width:600px; font:.88rem/1.45 var(--sans)}
+th{text-align:left; font-weight:600; font-size:.78rem; letter-spacing:.02em; color:var(--ink2); border-bottom:1.5px solid var(--ink); padding:8px 14px 8px 0; vertical-align:bottom}
+td{border-bottom:1px solid var(--rule); padding:9px 14px 9px 0; vertical-align:top}
+td.n, th.n{text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+tr.us td{background:var(--blue-soft)}
+tr.us td:first-child{box-shadow:inset 3px 0 0 var(--blue); padding-left:10px}
+td.k{font-weight:600; white-space:nowrap}
+table.small{min-width:420px}
+
+/* link cards */
+.cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap:12px; margin:18px 0 30px}
+.card{display:flex; flex-direction:column; gap:6px; padding:14px 16px 12px; border:1px solid var(--rule); border-radius:10px; text-decoration:none; color:var(--ink); background:var(--bg); transition:border-color .15s ease, transform .15s ease}
+.card:hover{border-color:var(--ink3); transform:translateY(-1px)}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+.card .src{font:500 .7rem var(--mono); letter-spacing:.07em; text-transform:uppercase; color:var(--ink3)}
+.card .t{font:700 1rem/1.3 var(--sans)}
+.card .d{font:.85rem/1.45 var(--sans); color:var(--ink2)}
+.card .u{font:.74rem var(--mono); color:var(--ink3); margin-top:auto; padding-top:6px; overflow-wrap:anywhere}
+
+/* metrics panel */
+.metrics{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px}
+@media (max-width:700px){.metrics{grid-template-columns:minmax(0,1fr)}}
+.mcol{border:1px solid var(--rule); border-radius:12px; padding:16px 18px 10px; background:var(--surface); min-width:0}
+.mcol .kind{font:600 .72rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2)}
+.mcol h4{margin:.25em 0 .3em; font-size:1.08rem}
+.mcol > p{font:.88rem/1.5 var(--sans); color:var(--ink2); margin:0 0 6px}
+.mcol svg{display:block; width:100%; max-width:320px; height:auto; margin:8px 0 6px}
+.mlist{list-style:none; padding:0; margin:6px 0 0}
+.mlist li{display:grid; grid-template-columns:62px minmax(0,1fr); gap:10px; padding:9px 0; border-top:1px solid var(--rule); font:.88rem/1.45 var(--sans); margin:0}
+.mlist b{font:600 .8rem/1.6 var(--mono); letter-spacing:.04em}
+
+/* pipeline */
+.flow{font-family:var(--sans)}
+.frow{display:grid; gap:10px; grid-template-columns:repeat(var(--cols,1), minmax(0,1fr))}
+@media (max-width:640px){.frow{grid-template-columns:minmax(0,1fr)}}
+.node{border:1px solid var(--axis); border-radius:10px; padding:10px 12px; background:var(--bg); font-size:.9rem; line-height:1.38; min-width:0}
+.node .k{display:block; font:500 .68rem var(--mono); letter-spacing:.07em; color:var(--ink3); margin-bottom:3px}
+.node small{display:block; color:var(--ink2); font-size:.8rem; margin-top:3px; line-height:1.35}
+.node.in{background:var(--surface)}
+.node.key{border:2px solid var(--blue); padding:9px 11px}
+.node.out{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.node.out small, .node.out .k{color:var(--bg); opacity:.75}
+.down{display:flex; justify-content:center; height:28px; align-items:center}
+.down svg{width:14px; height:24px; overflow:visible}
+.down path{stroke:var(--ink3); stroke-width:1.5; fill:none; stroke-linecap:round; stroke-linejoin:round}
+.lane{border:1px solid var(--rule); border-radius:12px; padding:12px; background:var(--surface); min-width:0}
+.lane .lh{font:700 .98rem var(--sans); margin:0}
+.lane .reads{font:.74rem var(--mono); color:var(--ink2); margin:2px 0 10px}
+.lane ol{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; max-width:none}
+.lane li{margin:0}
+.lane .node{font-size:.86rem}
+.flow-key{display:flex; flex-wrap:wrap; gap:6px 18px; font:.82rem var(--sans); color:var(--ink2); margin-top:12px}
+.flow-key span{display:inline-flex; align-items:center; gap:7px}
+.flow-key i{display:inline-block; width:16px; height:12px; border-radius:3px; border:2px solid var(--blue)}
+
+/* steps */
+.group-h{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:2.2em 0 .4em; padding-bottom:6px; border-bottom:2px solid var(--ink)}
+.group-h h4{margin:0; font-size:1.12rem}
+.group-h span{font:.76rem var(--mono); color:var(--ink2)}
+.steps{list-style:none; padding:0; margin:0}
+.step{position:relative; padding:14px 0 12px 54px; border-bottom:1px solid var(--rule); margin:0}
+.step .sn{position:absolute; left:0; top:15px; font:600 .82rem/1.5 var(--mono); color:var(--ink3); min-width:34px; text-align:center; border-radius:5px; padding:0 4px}
+.step.key .sn{background:var(--blue); color:#fff}
+.step h5{font:700 1.02rem/1.35 var(--sans); margin:0 0 .3em}
+.step p{margin:0 0 .5em; max-width:66ch}
+.badge{display:inline-block; font:600 .64rem/1.5 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--link); border:1px solid currentColor; border-radius:4px; padding:0 5px; margin-left:8px; vertical-align:2px; white-space:nowrap}
+details.math{margin:.4em 0 .3em; font:.9rem/1.5 var(--sans); max-width:66ch}
+details.math summary{cursor:pointer; color:var(--ink2); font-weight:600; list-style:none; display:inline-flex; align-items:center; gap:6px}
+details.math summary::-webkit-details-marker{display:none}
+details.math summary::before{content:"+"; font:600 .9rem var(--mono); width:18px; height:18px; display:inline-grid; place-items:center; border:1px solid var(--axis); border-radius:4px}
+details.math[open] summary::before{content:"−"}
+.mbox{background:var(--surface); border-radius:10px; padding:12px 16px; margin-top:8px; overflow-x:auto}
+.mbox p, .mbox ul{font-family:var(--sans); font-size:.86rem; color:var(--ink2); margin:.4em 0 0}
+.mbox ul{padding-left:1.1em}
+.mbox li{margin-bottom:.2em}
+math{font-size:1.08em}
+math[display="block"]{margin:.5em 0; overflow-x:auto; overflow-y:hidden; padding:2px 0}
+mtd{padding:2px 10px 2px 0; text-align:left}
+
+/* toy panels */
+.toy-note{font:.86rem/1.5 var(--sans); color:var(--ink2)}
+
+/* team */
+.team{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap:12px; margin:20px 0 26px}
+.member{border:1px solid var(--rule); border-radius:12px; padding:16px; display:flex; gap:12px; align-items:flex-start; min-width:0}
+.mono-av{flex:none; width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:var(--surface2); font:600 .9rem var(--mono); color:var(--ink)}
+.member .nm{font:700 1rem/1.3 var(--sans)}
+.member .rl{font:.84rem/1.45 var(--sans); color:var(--ink2); margin-top:3px}
+.refs{font:.86rem/1.5 var(--sans); color:var(--ink2); padding-left:1.4em; max-width:80ch}
+.refs li{margin-bottom:.5em; overflow-wrap:anywhere}
+footer.foot{border-top:1px solid var(--rule); padding-block:24px 40px; font:.82rem/1.5 var(--sans); color:var(--ink3)}
+/* ---------- interactive ideas ---------- */
+.idea{padding-top:34px; margin-top:34px; border-top:1px solid var(--rule); scroll-margin-top:16px}
+.idea-h{display:flex; gap:16px; align-items:flex-start; margin-bottom:12px}
+.ino{font:700 2.4rem/0.95 var(--mono); letter-spacing:-.05em; color:var(--acc, var(--ink)); flex:none; min-width:2.2ch}
+.idea.avg{--acc:var(--avg)} .idea.cell{--acc:var(--cell-deep)} .idea.meas{--acc:var(--meas)} .idea.both{--acc:var(--ink)}
+.idea-h .tag{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font:600 .7rem/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2)}
+.idea-h h3{margin:.15em 0 0; font-size:clamp(1.3rem, 2.6vw, 1.6rem)}
+.side{display:inline-flex; align-items:center; gap:5px; padding:1px 8px 1px 6px; border-radius:999px; border:1px solid var(--rule); background:var(--bg); letter-spacing:.06em}
+.side i{width:8px; height:8px; border-radius:50%; background:var(--c)}
+.side.avg{--c:var(--avg)} .side.cell{--c:var(--cell)} .side.meas{--c:var(--meas)}
+.side.both i{background:linear-gradient(90deg, var(--avg) 50%, var(--cell) 50%)}
+.viz{margin:18px 0 10px; border:1px solid var(--rule); border-top:3px solid var(--acc, var(--ink)); border-radius:14px; padding:16px 18px 14px; background:var(--bg)}
+@media (max-width:560px){.viz{padding:12px 10px; border-radius:10px}}
+.vh{font:700 .92rem/1.3 var(--sans); margin:0 0 8px; color:var(--ink)}
+.vh.small{font-size:.8rem; color:var(--ink2); font-weight:600}
+.vh .ct{font:500 .68rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink3); margin-left:6px}
+.viz > .vh:not(:first-child){margin-top:22px; padding-top:16px; border-top:1px dashed var(--axis)}
+.vnote{font:.88rem/1.5 var(--sans); color:var(--ink2); margin:0 0 8px}
+.controls{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:flex-end; margin:0 0 12px; font-family:var(--sans)}
+.knob{display:flex; flex-direction:column; gap:2px; flex:1 1 210px; max-width:340px; font-size:.84rem; color:var(--ink2); min-width:0}
+.knob.wide{max-width:520px}
+.kl{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+.kl output{font:600 .9rem var(--mono); color:var(--ink); white-space:nowrap}
+input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:28px; background:transparent; margin:0; cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px; background:var(--axis); border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; appearance:none; width:20px; height:20px; border-radius:50%; background:var(--acc, var(--ink)); border:3px solid var(--bg); box-shadow:0 0 0 1.5px var(--acc, var(--ink)); margin-top:-8px}
+input[type=range]::-moz-range-track{height:4px; background:var(--axis); border-radius:2px}
+input[type=range]::-moz-range-progress{height:4px; background:var(--acc, var(--ink)); border-radius:2px}
+input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; background:var(--acc, var(--ink)); border:3px solid var(--bg); box-shadow:0 0 0 1.5px var(--acc, var(--ink))}
+input[type=range]:focus-visible{outline:2px solid var(--link); outline-offset:3px; border-radius:4px}
+.btns{display:flex; flex-wrap:wrap; gap:8px}
+.btn{font:600 .82rem/1.2 var(--sans); padding:8px 12px; border-radius:8px; border:1px solid var(--axis); background:var(--bg); color:var(--ink); cursor:pointer; transition:border-color .12s ease, background .12s ease}
+.btn:hover{border-color:var(--ink3)}
+.btn:disabled{opacity:.4; cursor:not-allowed}
+.btn[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.btn:focus-visible, .chip:focus-visible{outline:2px solid var(--link); outline-offset:2px}
+.btn .dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:1px; background:var(--c)}
+.seg{display:inline-flex; border:1px solid var(--axis); border-radius:9px; padding:2px; gap:2px; background:var(--surface)}
+.seg .btn{border:0; border-radius:7px; background:transparent}
+.seg .btn[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+.chips{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 12px; font-family:var(--sans)}
+.chips-l{font:.8rem var(--sans); color:var(--ink2); margin-right:4px}
+.chip{font:600 .8rem/1.2 var(--sans); padding:6px 11px; border-radius:999px; border:1px solid var(--axis); background:var(--bg); color:var(--ink); cursor:pointer; min-width:34px; display:inline-flex; align-items:center; gap:6px}
+.chip:hover{border-color:var(--ink3)}
+.chip i{width:8px; height:8px; border-radius:50%; background:var(--c, var(--ink3)); flex:none}
+.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:var(--bg)}
+.chip.c-avg{--c:var(--avg)} .chip.c-cell{--c:var(--cell)} .chip.c-meas{--c:var(--meas)}
+.chip.alt{border-style:dashed}
+.chip.alt[aria-pressed="true"]{border-style:solid}
+.viz-grid{display:grid; grid-template-columns:minmax(0,1fr) 200px; gap:18px; align-items:start}
+.viz-grid.two{grid-template-columns:repeat(2, minmax(0,1fr))}
+.viz-grid.wide-l{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.viz-grid > div{min-width:0}
+@media (max-width:720px){.viz-grid, .viz-grid.two, .viz-grid.wide-l{grid-template-columns:minmax(0,1fr)}}
+.readouts{display:flex; flex-direction:column; gap:12px; font-family:var(--sans)}
+.readouts.row{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); margin-top:14px}
+@media (max-width:720px){.readouts{display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr))}}
+.ro{border-top:2px solid var(--ink); padding-top:6px; min-width:0}
+.ro.k-avg{border-top-color:var(--avg)} .ro.k-cell{border-top-color:var(--cell)} .ro.k-meas{border-top-color:var(--meas)}
+.ro b{display:block; font:600 1.45rem/1.15 var(--mono); letter-spacing:-.02em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+.ro > span{display:block; font:.78rem/1.35 var(--sans); color:var(--ink2); margin-top:3px}
+.ro > span span{font-weight:600; color:var(--ink)}
+.viz .try{font:.88rem/1.5 var(--sans); color:var(--ink2); margin:12px 0 0; padding-top:10px; border-top:1px solid var(--rule); max-width:none}
+.try b{color:var(--ink)}
+.viz .mtext{font:.95rem/1.5 var(--sans); min-height:3em; margin:14px 0 0; padding:10px 14px; background:var(--surface); border-radius:8px; max-width:none}
+.viz .legend{margin:10px 0 0}
+.legend.small{font-size:.78rem; margin-top:6px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+
+/* colour key */
+.key{margin:30px 0 0; padding:16px 18px; border:1px solid var(--rule); border-radius:14px; background:var(--surface)}
+.key-h{font:600 .72rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); margin:0 0 10px}
+.key-list{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap:10px 18px; max-width:none!important}
+.key-list li{display:grid; grid-template-columns:30px minmax(0,1fr); gap:10px; align-items:start; margin:0; font:.84rem/1.4 var(--sans); color:var(--ink2)}
+.key-list b{display:block; color:var(--ink); font-weight:600; font-size:.9rem}
+.key-list svg{width:30px; height:22px; display:block; overflow:visible}
+.cc{font-weight:600; background-image:linear-gradient(var(--c), var(--c)); background-size:100% 2px; background-repeat:no-repeat; background-position:0 100%; padding-bottom:1px}
+.cc.up{--c:var(--up)} .cc.down{--c:var(--down)} .cc.avg{--c:var(--avg)} .cc.cell{--c:var(--cell)} .cc.meas{--c:var(--meas)}
+
+/* svg marks: concept colours */
+.ch .f-up{fill:var(--up)} .ch .f-down{fill:var(--down)} .ch .f-avg{fill:var(--avg)} .ch .f-cell{fill:var(--cell)} .ch .f-meas{fill:var(--meas)} .ch .f-noise{fill:var(--noise)}
+.ch .s-up{stroke:var(--up); stroke-width:2; fill:none} .ch .s-down{stroke:var(--down); stroke-width:2; fill:none}
+.ch .s-avg{stroke:var(--avg); stroke-width:2.25; fill:none; stroke-linejoin:round} .ch .s-cell{stroke:var(--cell-deep); stroke-width:2.25; fill:none; stroke-linejoin:round}
+.ch .s-meas{stroke:var(--meas); stroke-width:1.5; fill:none; stroke-linejoin:round}
+.ch .t-up{fill:var(--up-soft)} .ch .t-down{fill:var(--down-soft)} .ch .t-avg{fill:var(--avg-soft)} .ch .t-cell{fill:var(--cell-soft)} .ch .t-meas{fill:var(--meas-soft)}
+.ch .truth{fill:var(--bg); stroke:var(--ink2); stroke-width:1.75}
+.ch .truth.sel{stroke:var(--ink); stroke-width:2.75}
+.ch .truth-o{fill:none; stroke:var(--ink2); stroke-width:1.75}
+.ch .truth-l{fill:none; stroke:var(--ink); stroke-width:1.75; stroke-dasharray:5 3; stroke-linejoin:round}
+.ch .tl{fill:var(--ink); font:600 11px var(--mono)}
+.ch .wrong{stroke:var(--ink); stroke-width:2; stroke-dasharray:5 3; fill:none}
+.ch .thin{stroke:var(--axis); stroke-width:1}
+.ch .l-ink{stroke:var(--ink); stroke-width:2.5; fill:none; stroke-linejoin:round}
+.ch .l-ink2{stroke:var(--ink2); stroke-width:1.5; fill:none}
+.ch .refline{stroke:var(--ink3); stroke-width:1.25; stroke-dasharray:4 3; fill:none}
+.ch .zone{fill:var(--surface)}
+.ch .c0{fill:none; stroke:var(--axis); stroke-width:1.2}
+.ch .tile-none{fill:var(--surface2)}
+.ch .call-ok{fill:none; stroke:var(--cell-deep); stroke-width:3}
+.ch .call-bad{fill:none; stroke:var(--cell-deep); stroke-width:2; stroke-dasharray:3 2.5}
+.ch .glyph{font-size:11px; fill:var(--ink2)}
+.ch .glyph.on{fill:#fff}
+.ch .f-ink{fill:var(--ink)} .ch .f-ink2{fill:var(--ink2)} .ch .f-ink3{fill:var(--ink3)} .ch .f-bg{fill:var(--bg)} .ch .f-surf{fill:var(--surface)} .ch .f-surf2{fill:var(--surface2)}
+.ch .gap{stroke:var(--bg); stroke-width:2}
+.ch .clk{cursor:pointer; outline:none}
+.ch .clk:focus-visible{stroke:var(--link); stroke-width:2}
+.ch .rib{opacity:.42; transition:opacity .15s ease}
+.ch .rib.lit{opacity:.78} .ch .rib.dim{opacity:.1}
+.ch .nd{transition:opacity .15s ease} .ch .nd.dim{opacity:.3}
+.ch .in-lab{fill:#fff; font-weight:600; font-size:12px}
+.ch .in-lab.dk{fill:#0b0b0b}
+.ch .big{fill:var(--ink); font:600 20px var(--mono)}
+.ch .mid{fill:var(--ink); font:600 13px var(--mono)}
+.ch .cnt{fill:var(--ink); font:600 12px var(--mono)}
+.ch .hl{fill:none; stroke:var(--ink); stroke-width:2.5}
+.ch .pc{fill:none; stroke-linejoin:round; stroke-linecap:round}
+.ch .pc.oth{stroke:var(--noise); stroke-width:1.75}
+.ch .pc.sel{stroke:var(--ink2); stroke-width:2.5}
+.ch .pc.us{stroke:var(--ink); stroke-width:3.25}
+.ch .hitl{fill:none; stroke:transparent; stroke-width:14}
+.ch .needle{stroke:var(--ink); stroke-width:3; stroke-linecap:round}
+.ch .contour{fill:none; stroke:var(--ink2); stroke-width:1; stroke-dasharray:3 2}
+.ch .clab{fill:var(--ink2); font:500 10.5px var(--mono)}
+.ch .halo{paint-order:stroke; stroke:var(--bg); stroke-width:3px; stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.ch .rib, .ch .nd{transition:none}}
+.ch .on-avg, .ch .on-ink{fill:var(--bg)}
+.ch .in-lab{font-size:11.5px}
+
+/* team */
+.team-photo{margin:22px 0 18px}
+.team-photo img{display:block; width:100%; height:auto; border-radius:14px; background:var(--surface2)}
+.team-photo figcaption{font:.86rem/1.5 var(--sans); color:var(--ink2); margin-top:10px}
+main ul.team{list-style:none; padding:0; max-width:none; margin:0 0 22px}
+ul.team li{margin:0}
+.member .nm a{color:var(--ink); text-decoration-color:var(--link)}
+.member .nm a:hover{color:var(--link)}
+</style>
+</head>
+<body>
+
+<header class="masthead wrap">
+  <p class="kicker">C-team · Virtual Cell Challenge 2026 · Ten ideas you can play with</p>
+  <h1>How we finished fifth in the Virtual Cell Challenge 2026</h1>
+  <p class="dek">We predicted how cells respond when a gene is switched off, in cell lines nobody had ever perturbed. Here are the ten ideas that mattered, each with a toy you can play with.</p>
+  <p class="byline"><b><a href="https://www.linkedin.com/in/dewei-hu-65a717197/" target="_blank" rel="noopener">Dewei Hu</a>, <a href="https://www.linkedin.com/in/marc-pielies-avell%C3%AD-93aa851a1/" target="_blank" rel="noopener">Marc Pielies Avelli</a>, <a href="https://www.linkedin.com/in/yitang-developer0620/" target="_blank" rel="noopener">Yi Tang</a>, <a href="https://www.linkedin.com/in/foteini-aktypi-8746977a/" target="_blank" rel="noopener">Foteini Aktypi</a> and Niklas Höppner</b> · From the Novo Nordisk Foundation Center for Basic Metabolic Research (CBMR) at the University of Copenhagen, Cmbio and independent research · November 2026 · <a href="#team">Meet the team</a></p>
+  <div class="stats" role="list">
+    <div class="stat" role="listitem"><b>5th</b><span>of 805 entries on the final test set</span></div>
+    <div class="stat" role="listitem"><b>0.3193</b><span>overall score on three unseen cell lines</span></div>
+    <div class="stat" role="listitem"><b>360,000</b><span>synthetic cells submitted</span></div>
+    <div class="stat" role="listitem"><b>0</b><span>neural networks in our final model</span></div>
+  </div>
+</header>
+
+<div class="wrap layout">
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#part1"><span>I</span>How it is scored</a>
+      <ol>
+        <li><a href="#i1">1 · Tell knockdowns apart</a></li>
+        <li><a href="#i2">2 · The budget</a></li>
+        <li><a href="#i3">3 · Sizes and signs</a></li>
+        <li><a href="#i4">4 · How many genes to call</a></li>
+      </ol></li>
+    <li><a href="#part2"><span>II</span>What we did</a>
+      <ol>
+        <li><a href="#i5">5 · Reuse measurements</a></li>
+        <li><a href="#i6">6 · Trust what is significant</a></li>
+        <li><a href="#i7">7 · Two predictions</a></li>
+        <li><a href="#i8">8 · Same totals, new spread</a></li>
+        <li><a href="#i9">9 · Far enough to be seen</a></li>
+      </ol></li>
+    <li><a href="#part3"><span>III</span>What we learned</a>
+      <ol>
+        <li><a href="#i10">10 · Data beat model size</a></li>
+      </ol></li>
+    <li><a href="#team"><span>IV</span>The team</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section class="part" id="intro">
+<p class="lead">Switch off one gene in a human cell line and predict how all 18,533 measured genes respond, cell by cell, in a cell line nobody has ever perturbed.</p>
+<p>That was the Arc Institute's Virtual Cell Challenge 2026. Teams got only each line's unperturbed control cells. The final asked for 400 cells for each of 300 knockdowns in three new lines, with scores hidden until the end. We finished fifth of 805.</p>
+<p>The toys below are deliberately simple: a handful of genes, made-up numbers chosen to show the mechanism.</p>
+
+<div class="key" id="colours" role="note" aria-label="Colour key">
+  <p class="key-h">One colour code for the whole page</p>
+  <ul class="key-list">
+    <li><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M15 3L25 19H5Z" style="fill:var(--up)"/></svg><span><b>Up</b>a gene's expression rises</span></li>
+    <li><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M15 19L25 3H5Z" style="fill:var(--down)"/></svg><span><b>Down</b>a gene's expression falls</span></li>
+    <li><svg viewBox="0 0 30 22" aria-hidden="true"><rect x="3" y="4" width="24" height="14" rx="4" style="fill:var(--avg)"/></svg><span><b>Average side</b>each knockdown's average profile, read by PDS and MSE</span></li>
+    <li><svg viewBox="0 0 30 22" aria-hidden="true"><rect x="3" y="4" width="24" height="14" rx="4" style="fill:var(--cell)"/></svg><span><b>Cell side</b>per-gene tests across single cells, read by NMAE, FID, REACH and JAC</span></li>
+    <li><svg viewBox="0 0 30 22" aria-hidden="true"><circle cx="15" cy="11" r="7" style="fill:var(--meas)"/></svg><span><b>Measured</b>real data from public screens</span></li>
+    <li><svg viewBox="0 0 30 22" aria-hidden="true"><circle cx="15" cy="11" r="7" style="fill:none;stroke:var(--ink2);stroke-width:1.75"/></svg><span><b>Truth</b>hollow marks: the hidden true response</span></li>
+    <li><svg viewBox="0 0 30 22" aria-hidden="true"><circle cx="15" cy="11" r="7" style="fill:var(--noise)"/></svg><span><b>Noise</b>grey: no real change</span></li>
+  </ul>
+</div>
+</section>
+
+<!-- ======================= PART I ======================= -->
+<section class="part" id="part1">
+<h2><span class="n">PART I</span>How a prediction is scored</h2>
+<p>Six metrics, each scaled so that 0 is a simple baseline and 1 is as good as repeating the experiment, are averaged into one score. Two of them read the <span class="cc avg">average</span> of each knockdown's cells. Four run a <span class="cc cell">statistical test on every gene</span> across individual cells. So two thirds of the score is decided cell by cell.</p>
+
+<article class="idea avg" id="i1">
+  <div class="idea-h"><span class="ino">01</span><div><span class="tag"><span class="side avg"><i></i>Average side</span>Metric · PDS</span><h3>Tell the knockdowns apart</h3></div></div>
+  <p>PDS asks whether each prediction is closer to its own knockdown's true response than to the other knockdowns'. Predictions that all look alike score at chance. That was the failure we saw in large models early on.</p>
+  <figure class="viz" id="w-pds">
+    <div class="controls">
+      <label class="knob"><span class="kl">Knockdown identity <output data-o="spec"></output></span><input type="range" min="0" max="1" step="0.01" value="0.7" data-k="spec"></label>
+      <label class="knob"><span class="kl">Noise <output data-o="noise"></output></span><input type="range" min="0" max="1" step="0.01" value="0.3" data-k="noise"></label>
+    </div>
+    <div class="viz-grid wide-l">
+      <div><p class="vh small">Map of responses <span class="ct">scatter</span></p><div class="plot" data-p="main"></div></div>
+      <div><p class="vh small">Distance matrix <span class="ct">heatmap</span></p><div class="plot" data-p="matrix"></div>
+        <p class="vnote">Each row is one prediction. Darker = closer. A ring marks its own truth, which should be the darkest cell in its row.</p></div>
+    </div>
+    <div class="readouts row">
+      <div class="ro k-avg"><b data-o="pds"></b><span>PDS (toy): 1 = each prediction nearest its own truth, 0.5 = chance</span></div>
+      <div class="ro"><b data-o="near"></b><span>predictions nearest their own truth</span></div>
+    </div>
+    <ul class="legend">
+      <li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6" style="fill:var(--bg);stroke:var(--ink2);stroke-width:1.5"/></svg>true response of a knockdown</li>
+      <li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" style="fill:var(--avg)"/></svg>our prediction</li>
+      <li><svg width="22" height="10" aria-hidden="true"><path d="M1 5H21" style="stroke:var(--ink);stroke-width:2;stroke-dasharray:5 3"/></svg>a wrong truth that is closer than the right one</li>
+    </ul>
+    <p class="try"><b>Try it.</b> Slide knockdown identity to zero: every prediction collapses onto the average and the matrix loses its dark diagonal. Click a dot, a letter or a matrix row to follow one prediction.</p>
+  </figure>
+</article>
+
+<article class="idea avg" id="i2">
+  <div class="idea-h"><span class="ino">02</span><div><span class="tag"><span class="side avg"><i></i>Average side</span>Metric · MSE · our key concept</span><h3>The budget: how bold to be</h3></div></div>
+  <p>MSE compares the predicted average with the truth, then subtracts a refund for the sampling noise that 400 real cells carry. The refund is capped by how much our predictions vary between knockdowns, their <strong>spread</strong>. Predict too timidly and you forfeit part of the refund; predict too boldly and the extra spread is paid as error. That makes the noise claim a <strong>budget</strong>, and the best place to be is right at it. We estimated each line's budget from its control cells alone and aimed at 99% of it.</p>
+  <figure class="viz" id="w-budget">
+    <p class="vh">a · How big: find the sweet spot</p>
+    <div class="controls">
+      <label class="knob"><span class="kl">How bold: spread ÷ noise claim <output data-o="r"></output></span><input type="range" min="0" max="2.5" step="0.01" value="0.4" data-k="r"></label>
+      <label class="knob"><span class="kl">How well aimed <output data-o="q"></output></span><input type="range" min="0.1" max="0.9" step="0.05" value="0.5" data-k="q"></label>
+      <button class="btn" type="button" data-act="ours-r">Our target: 0.99×</button>
+    </div>
+    <div class="viz-grid">
+      <div><p class="vh small">Error against boldness <span class="ct">line + area</span></p><div class="plot" data-p="curve"></div></div>
+      <div><p class="vh small">Budget meter <span class="ct">gauge</span></p><div class="plot" data-p="gauge"></div>
+        <div class="readouts">
+          <div class="ro k-avg"><b data-o="mse"></b><span>MSE (toy), lower is better</span></div>
+          <div class="ro"><b data-o="refund"></b><span>of the noise refund collected</span></div>
+        </div></div>
+    </div>
+    <p class="vh">b · Who gets it: the same total, rebalanced</p>
+    <p class="vnote">The total is fixed, but it can be spent wisely. Knockdowns backed by measured data are aimed better, so they get a larger share. Each tile is one knockdown; its area is its share of the budget.</p>
+    <div class="controls">
+      <label class="knob"><span class="kl">Extra share for knockdowns backed by screens <output data-o="b"></output></span><input type="range" min="0" max="1" step="0.05" value="0" data-k="b"></label>
+      <button class="btn" type="button" data-act="ours-b">Our setting: 0.35</button>
+    </div>
+    <div class="viz-grid">
+      <div><p class="vh small">The whole budget <span class="ct">treemap</span></p><div class="plot" data-p="tree"></div></div>
+      <div class="readouts">
+        <div class="ro k-meas"><b data-o="share"></b><span>of the budget spent on knockdowns backed by screens</span></div>
+        <div class="ro"><b>100%</b><span>the total, whatever you do</span></div>
+      </div>
+    </div>
+    <ul class="legend"><li><span class="sw" style="background:var(--avg)"></span>backed by two screens</li><li><span class="sw" style="background:var(--avg);opacity:.55"></span>by one screen</li><li><span class="sw" style="background:var(--noise)"></span>no screen</li></ul>
+    <p class="try"><b>Try it.</b> Move <em>how bold</em> from left to right: the error falls, bottoms out where the spread meets the claim, then rises. That holds however well aimed the predictions are. Then raise the extra share: the outer box never changes, only who gets it.</p>
+  </figure>
+</article>
+
+<article class="idea cell" id="i3">
+  <div class="idea-h"><span class="ino">03</span><div><span class="tag"><span class="side cell"><i></i>Cell side</span>Metric · NMAE</span><h3>Sizes and signs</h3></div></div>
+  <p>On the genes that truly change, NMAE compares predicted and true fold changes, relative to their size. Predicting no change at all scores 1. A size that is a bit off costs a little; <strong>a wrong sign costs about twice as much as saying nothing</strong>.</p>
+  <figure class="viz" id="w-nmae">
+    <div class="controls">
+      <label class="knob"><span class="kl">Size of our predictions <output data-o="scale"></output></span><input type="range" min="0" max="2" step="0.05" value="1" data-k="scale"></label>
+      <div class="btns"><button class="btn" type="button" data-act="flip">Flip a random sign</button><button class="btn" type="button" data-act="zero">Predict no change</button><button class="btn" type="button" data-act="reset">Reset</button></div>
+    </div>
+    <p class="vh small">Truth and prediction for twelve genes <span class="ct">diverging lollipop</span></p>
+    <div class="plot" data-p="main"></div>
+    <p class="vh small" style="margin-top:14px">Where the error comes from <span class="ct">waterfall</span></p>
+    <div class="viz-grid">
+      <div class="plot" data-p="fall"></div>
+      <div class="readouts">
+        <div class="ro k-cell"><b data-o="nmae"></b><span>NMAE (toy), lower is better; 1.00 = predicting no change</span></div>
+        <div class="ro"><b data-o="nflip"></b><span>signs flipped</span></div>
+      </div>
+    </div>
+    <ul class="legend"><li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" style="fill:none;stroke:var(--ink2);stroke-width:1.75"/></svg>true fold change</li><li><span class="sw circ" style="background:var(--up)"></span>we predict up</li><li><span class="sw circ" style="background:var(--down)"></span>we predict down</li><li><span class="sw" style="background:var(--ink)"></span>error from a wrong sign</li></ul>
+    <p class="try"><b>Try it.</b> Click any gene to flip our sign: its dot jumps across zero and a dark step appears in the waterfall. Then press <em>Predict no change</em> and watch the total land exactly on 1.</p>
+  </figure>
+</article>
+
+<article class="idea cell" id="i4">
+  <div class="idea-h"><span class="ino">04</span><div><span class="tag"><span class="side cell"><i></i>Cell side</span>Metrics · FID, REACH, JAC</span><h3>How many genes to call</h3></div></div>
+  <p>Three metrics read the genes our cells make significant. Call few genes and most calls are right, but you find few true hits. Call many and you find more of them, but more calls are wrong. Real knockdowns had a median of 22–44 significant genes. Most teams, us included, called hundreds or more.</p>
+  <figure class="viz" id="w-calls">
+    <div class="controls">
+      <label class="knob wide"><span class="kl">Genes we call significant, most confident first <output data-o="n"></output></span><input type="range" min="0" max="60" step="1" value="20" data-k="n"></label>
+    </div>
+    <div class="viz-grid two">
+      <div><p class="vh small">Sixty genes, ranked by our confidence <span class="ct">tile grid</span></p><div class="plot" data-p="tiles"></div>
+        <ul class="legend small"><li><span class="sw" style="background:var(--up)"></span>truly up</li><li><span class="sw" style="background:var(--down)"></span>truly down</li><li><span class="sw" style="background:var(--surface2)"></span>no real change</li><li>▲▼ our direction</li><li><span class="sw" style="border:2.5px solid var(--cell-deep)"></span>called, right</li><li><span class="sw" style="border:2px dashed var(--cell-deep)"></span>called, wrong</li></ul></div>
+      <div><p class="vh small">Our calls against the true hits <span class="ct">Euler diagram</span></p><div class="plot" data-p="euler"></div></div>
+    </div>
+    <p class="vh small" style="margin-top:14px">Three scores as we call more <span class="ct">small multiples</span></p>
+    <div class="plot" data-p="multi"></div>
+    <div class="readouts row">
+      <div class="ro k-cell"><b data-o="fid"></b><span>right direction among our calls (like FID)</span></div>
+      <div class="ro k-cell"><b data-o="jac"></b><span>overlap with the true hits (JAC)</span></div>
+      <div class="ro k-cell"><b data-o="reach"></b><span>true hits found, right way (like REACH)</span></div>
+      <div class="ro"><b data-o="ntrue"></b><span>true hits among these 60 genes</span></div>
+    </div>
+    <p class="try"><b>Try it.</b> Slide the number of calls. The amber circle grows; overlap with the true hits peaks near their number, while precision falls and coverage rises.</p>
+  </figure>
+</article>
+</section>
+
+<!-- ======================= PART II ======================= -->
+<section class="part" id="part2">
+<h2><span class="n">PART II</span>What we did</h2>
+
+<article class="idea meas" id="i5">
+  <div class="idea-h"><span class="ino">05</span><div><span class="tag"><span class="side meas"><i></i>Measured</span>Transfer</span><h3>Reuse what has been measured</h3></div></div>
+  <p>No scored line had ever been perturbed, so every knockdown's effect came from <span class="cc meas">public screens</span> in other cell types. Averaging screens cancels their noise, but only the part of a response that is <strong>shared across cell types</strong> survives. A screen in the same line, when one exists, breaks through that ceiling.</p>
+  <figure class="viz" id="w-transfer">
+    <div class="chips" role="group" aria-label="Screens to include"><span class="chips-l">Screens to average</span><button class="chip c-meas" data-src="k562"><i></i>K562</button><button class="chip c-meas" data-src="hct"><i></i>HCT116</button><button class="chip c-meas" data-src="hek"><i></i>HEK293T</button><button class="chip c-meas" data-src="cd4"><i></i>CD4⁺ T cells</button><button class="chip c-meas alt" data-src="same"><i></i>Same-line screen (rare)</button></div>
+    <div class="viz-grid">
+      <div><p class="vh small">One knockdown across ten gene programmes <span class="ct">radar</span></p><div class="plot" data-p="radar"></div></div>
+      <div class="readouts">
+        <div class="ro k-avg"><b data-o="cos"></b><span>agreement with the hidden truth (cosine)</span></div>
+        <div class="ro"><b data-o="ceil"></b><span>ceiling for any cross-line average</span></div>
+        <div class="ro k-meas"><b data-o="nsrc"></b><span>screens averaged</span></div>
+      </div>
+    </div>
+    <p class="vh small" style="margin-top:10px">How far averaging can go <span class="ct">bullet chart</span></p>
+    <div class="plot" data-p="bullet"></div>
+    <ul class="legend"><li><svg width="22" height="10" aria-hidden="true"><path d="M1 5H21" style="stroke:var(--ink);stroke-width:1.75;stroke-dasharray:5 3"/></svg>hidden true response in the new line</li><li><span class="sw line" style="background:var(--meas)"></span>one screen</li><li><span class="sw" style="background:var(--avg)"></span>our averaged prediction</li><li><span class="sw" style="background:var(--up-soft);border:1px solid var(--up)"></span>outside the zero ring: up</li><li><span class="sw" style="background:var(--down-soft);border:1px solid var(--down)"></span>inside: down</li></ul>
+    <p class="try"><b>Try it.</b> Add the four cross-line screens one at a time, then try the same-line screen on its own. Arc measured real responses to one knockdown agreeing across lines at only about 0.55, while the field's predictions agreed at 0.77–0.89. Models predict the cross-line average.</p>
+  </figure>
+</article>
+
+<article class="idea meas" id="i6">
+  <div class="idea-h"><span class="ino">06</span><div><span class="tag"><span class="side meas"><i></i>Measured</span>Gradient-boosted trees</span><h3>Trust what is significant</h3></div></div>
+  <p>A measured value is the truth plus noise. Shrinking insignificant values toward zero, while keeping significant ones, removes much of the noise. Our gradient-boosted trees learn a richer version of this rule, trained on last year's challenge data. They use how significant a value is, whether screens agree and how much the new line expresses the gene. Gene names are not features, so the rules carry over to new genes and new lines.</p>
+  <figure class="viz" id="w-trust">
+    <div class="controls">
+      <label class="knob"><span class="kl">How strict <output data-o="z0"></output></span><input type="range" min="0" max="20" step="0.5" value="0" data-k="z0"></label>
+      <label class="knob"><span class="kl">Trust kept for insignificant values <output data-o="f"></output></span><input type="range" min="0" max="1" step="0.05" value="0.3" data-k="f"></label>
+      <div class="btns"><button class="btn" type="button" data-act="all">Trust everything</button><button class="btn" type="button" data-act="ours">Our rule</button></div>
+    </div>
+    <div class="viz-grid">
+      <div><p class="vh small">220 measured values, before and after <span class="ct">jitter + slope</span></p><div class="plot" data-p="main"></div></div>
+      <div><p class="vh small">The rule <span class="ct">transfer curve</span></p><div class="plot" data-p="rule"></div></div>
+    </div>
+    <div class="readouts row">
+      <div class="ro k-meas"><b data-o="err"></b><span>error, relative to trusting everything (1.00)</span></div>
+      <div class="ro"><b data-o="wnoise"></b><span>average trust given to pure noise</span></div>
+      <div class="ro"><b data-o="wreal"></b><span>average trust given to real effects</span></div>
+    </div>
+    <ul class="legend"><li><span class="sw circ" style="background:var(--noise)"></span>no real effect</li><li><span class="sw circ" style="background:var(--up)"></span>real effect, truly up</li><li><span class="sw circ" style="background:var(--down)"></span>truly down</li></ul>
+    <p class="try"><b>Try it.</b> Press <em>Our rule</em>. The grey threads, which are pure noise, are pulled to zero while the coloured ones keep most of their size. Make it stricter or looser and watch the error.</p>
+  </figure>
+</article>
+
+<article class="idea both" id="i7">
+  <div class="idea-h"><span class="ino">07</span><div><span class="tag"><span class="side both"><i></i>Both sides</span>Architecture</span><h3>Two predictions, one set of cells</h3></div></div>
+  <p>The metrics read two different things, so we make two predictions: each knockdown's <span class="cc avg">average profile</span>, and <span class="cc cell">which genes change, and which way</span>. A cell builder writes both into the same 400 cells per knockdown, starting from real control cells. Ribbon widths below are shares of the final score.</p>
+  <figure class="viz" id="w-two">
+    <div class="chips" role="group" aria-label="Pick a metric"><span class="chips-l">Pick a metric</span><button class="chip c-avg" data-metric="PDS"><i></i>PDS</button><button class="chip c-avg" data-metric="MSE"><i></i>MSE</button><button class="chip c-cell" data-metric="NMAE"><i></i>NMAE</button><button class="chip c-cell" data-metric="FID"><i></i>FID</button><button class="chip c-cell" data-metric="REACH"><i></i>REACH</button><button class="chip c-cell" data-metric="JAC"><i></i>JAC</button><button class="chip" data-metric="ALL">Show all</button></div>
+    <p class="vh small">From screens to score <span class="ct">Sankey diagram</span></p>
+    <div class="plot" data-p="sankey"></div>
+    <p class="mtext" data-o="mtext" aria-live="polite"></p>
+    <p class="try"><b>Try it.</b> Click a metric, a prediction or a ribbon to trace which side feeds it. The two colours meet in the cell builder and split again at the metrics.</p>
+  </figure>
+</article>
+
+<article class="idea cell" id="i8">
+  <div class="idea-h"><span class="ino">08</span><div><span class="tag"><span class="side cell"><i></i>Cell side</span>Cell builder · our key trick</span><h3>Same totals, different spread</h3></div></div>
+  <p>The per-gene tests compare how counts are spread across our cells with the real control cells, not only the mean. So after matching the average exactly, we move counts between cells and never change any total. The average stays right, so PDS and MSE do not move, and the genes we predict to change actually test as changed.</p>
+  <figure class="viz" id="w-spread">
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Predicted direction"><button class="btn" type="button" data-dir="up"><span class="dot" style="--c:var(--up)"></span>Gene goes up</button><button class="btn" type="button" data-dir="down"><span class="dot" style="--c:var(--down)"></span>Gene goes down</button></div>
+      <label class="knob"><span class="kl">Rearrange counts between cells <output data-o="a"></output></span><input type="range" min="0" max="1" step="0.01" value="0" data-k="a"></label>
+    </div>
+    <div class="viz-grid two">
+      <div><p class="vh small">Our 400 cells, one gene <span class="ct">dot grid</span></p><div class="plot" data-p="cells"></div></div>
+      <div><p class="vh small">Control cells against ours <span class="ct">population pyramid</span></p><div class="plot" data-p="pyr"></div></div>
+    </div>
+    <p class="vh small" style="margin-top:14px">What moves and what does not <span class="ct">small multiples</span></p>
+    <div class="plot" data-p="trace"></div>
+    <div class="readouts row">
+      <div class="ro k-avg"><b data-o="mean"></b><span>mean count per cell, ours vs control: fixed</span></div>
+      <div class="ro"><b data-o="tot"></b><span>total counts: fixed</span></div>
+      <div class="ro"><b data-o="zero"></b><span>cells with zero counts, ours vs control</span></div>
+      <div class="ro k-cell"><b data-o="p"></b><span>Wilcoxon p-value against the controls; the test sees <span data-o="sees"></span></span></div>
+    </div>
+    <p class="try"><b>Try it.</b> Drag <em>Rearrange</em>. The mean line stays flat while the evidence line climbs. Switch to <em>Gene goes down</em> to see the same in reverse.</p>
+  </figure>
+</article>
+
+<article class="idea cell" id="i9">
+  <div class="idea-h"><span class="ino">09</span><div><span class="tag"><span class="side cell"><i></i>Cell side</span>Cell builder</span><h3>Far enough to be seen</h3></div></div>
+  <p>A gene predicted to change only a little would fall below what the test can detect. So every gene we are confident about is moved at least to a <strong>floor</strong>. The floor is higher for genes with few counts and for the genes we are most sure of. The trick that keeps every total fixed: the scorer averages per-cell normalised values, so <strong>a count in a shallow cell weighs more than the same count in a deep one</strong>.</p>
+  <figure class="viz" id="w-floor">
+    <p class="vh">a · How far each gene must move</p>
+    <div class="controls">
+      <label class="knob"><span class="kl">Gene's expression <span><output data-o="cpm"></output> CPM</span></span><input type="range" min="0" max="1" step="0.005" value="0.4" data-k="cpm"></label>
+      <label class="knob"><span class="kl">Our confidence <output data-o="conf"></output></span><input type="range" min="0" max="1" step="0.05" value="0.5" data-k="conf"></label>
+    </div>
+    <div class="viz-grid">
+      <div><p class="vh small">The floor over expression and confidence <span class="ct">heatmap + contours</span></p><div class="plot" data-p="heat"></div></div>
+      <div class="readouts">
+        <div class="ro"><b data-o="det"></b><span>smallest change the assay detects here</span></div>
+        <div class="ro k-cell"><b data-o="fl"></b><span>our floor for this gene</span></div>
+      </div>
+    </div>
+    <p class="vh">b · Shallow and deep cells</p>
+    <p class="vnote">Each column is one cell; its width is the cell's depth (all its counts). Each block is one count of our gene, so the blocks' area is fixed. Height is the gene's CPM in that cell, which is what the scorer averages.</p>
+    <div class="controls"><div class="btns"><button class="btn" type="button" data-act="toS">Move a count: deep → shallow</button><button class="btn" type="button" data-act="toD">shallow → deep</button><button class="btn" type="button" data-act="reset4">Reset</button></div></div>
+    <div class="viz-grid">
+      <div><p class="vh small">Four cells <span class="ct">Marimekko</span></p><div class="plot" data-p="mekko"></div></div>
+      <div class="readouts">
+        <div class="ro"><b data-o="tot4"></b><span>counts of the gene: fixed</span></div>
+        <div class="ro k-cell"><b data-o="mcpm"></b><span>mean CPM the scorer sees</span></div>
+        <div class="ro k-cell"><b data-o="fc4"></b><span>fold change against the start</span></div>
+      </div>
+    </div>
+    <p class="try"><b>Try it.</b> Click anywhere on the heatmap to pick a gene, and watch the floor rise as expression falls. Then move counts from deep to shallow cells: the area stays at 8 counts, but the mean height the scorer reads goes up.</p>
+  </figure>
+</article>
+</section>
+
+<!-- ======================= PART III ======================= -->
+<section class="part" id="part3">
+<h2><span class="n">PART III</span>What we learned</h2>
+
+<article class="idea both" id="i10">
+  <div class="idea-h"><span class="ino">10</span><div><span class="tag"><span class="side both"><i></i>Both sides</span>Results</span><h3>Data beat model size</h3></div></div>
+  <p>Illumina won by a wide margin with statistical transfer from an atlas of more than 200 cell lines. FlowState came second with public data only and no pretrained model. X-team placed third with Xaira's 4.9-billion-parameter X-Cell, which weighted measured effects rather than generating cells from scratch. Our model has no neural network and finished 0.007 from the podium.<sup class="ref"><a href="#r1">1</a></sup></p>
+  <figure class="viz" id="w-results">
+    <div class="viz-grid two">
+      <div><p class="vh small">Final leaderboard, top seven <span class="ct">dot plot</span></p><div class="plot" data-p="top"></div></div>
+      <div><p class="vh small">Six metrics, four teams <span class="ct">parallel coordinates</span></p><div class="plot" data-p="pc"></div></div>
+    </div>
+    <p class="mtext" data-o="rtext" aria-live="polite"></p>
+    <p class="vh small" style="margin-top:18px">Our recipe on the validation lines and on the test lines <span class="ct">slope chart</span></p>
+    <div class="viz-grid">
+      <div class="plot" data-p="slope"></div>
+      <p class="vnote" style="margin:0">The same recipe scored 0.3175 on the validation lines and 0.3193 on the new test lines. Underneath, the <span class="cc avg">average side</span> fell and the <span class="cc cell">cell side</span> rose. Hover a line for its values.</p>
+    </div>
+    <p class="try"><b>Try it.</b> Click a team, in either chart, to compare its six metrics with ours.</p>
+  </figure>
+  <p>What would move the field next is <strong>direction</strong>: which genes go <span class="cc up">up</span> and which go <span class="cc down">down</span> in a given line. Four of the six metrics reward it, and it is what transfers worst between lines. More screens in diverse lines, each paired with the line's baseline state, would let models learn when a response flips, not only what the average looks like.</p>
+</article>
+
+</section>
+
+<section class="part" id="team">
+<h2><span class="n">THE TEAM</span>C-team</h2>
+<figure class="team-photo">
+  <img src="vcc_team.jpg" width="1800" height="1350" loading="lazy" alt="Six people standing together in a bright atrium at CBMR, University of Copenhagen.">
+  <figcaption>From left: <a href="https://www.linkedin.com/in/simon-rasmussen-6a86191/" target="_blank" rel="noopener">Simon Rasmussen</a> (PI), Marc Pielies Avelli, Foteini Aktypi, Dewei Hu, Niklas Höppner and <a href="https://www.linkedin.com/in/tune-pers-a97965196/" target="_blank" rel="noopener">Tune H. Pers</a> (PI).</figcaption>
+</figure>
+<ul class="team" aria-label="Team members">
+  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/dewei-hu-65a717197/" target="_blank" rel="noopener">Dewei Hu</a></div><div class="rl">Novo Nordisk Foundation Center for Basic Metabolic Research (CBMR), University of Copenhagen</div></div></li>
+  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/marc-pielies-avell%C3%AD-93aa851a1/" target="_blank" rel="noopener">Marc Pielies Avelli</a></div><div class="rl">Digital biology scientist at <a href="https://cmbio.io/" target="_blank" rel="noopener">Cmbio</a>; previously a PhD student at CBMR</div></div></li>
+  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/yitang-developer0620/" target="_blank" rel="noopener">Yi Tang</a></div><div class="rl">Independent researcher</div></div></li>
+  <li class="member"><div><div class="nm"><a href="https://www.linkedin.com/in/foteini-aktypi-8746977a/" target="_blank" rel="noopener">Foteini Aktypi</a></div><div class="rl">CBMR, University of Copenhagen</div></div></li>
+  <li class="member"><div><div class="nm">Niklas Höppner</div><div class="rl">CBMR, University of Copenhagen</div></div></li>
+</ul>
+<p><strong>Contact:</strong> <a href="mailto:dewei.hu@sund.ku.dk">dewei.hu@sund.ku.dk</a></p>
+<p>We thank the Arc Institute for running the challenge, and everyone who released the screens our model is built on.</p>
+<h4>Sources</h4>
+<ol class="refs">
+  <li id="r1">Arc Institute. Virtual Cell Challenge 2026 wrap-up. <a href="https://arcinstitute.org/news/virtual-cell-challenge-2026-wrap-up" target="_blank" rel="noopener">arcinstitute.org/news/virtual-cell-challenge-2026-wrap-up</a></li>
+  <li id="r2">X-Cell preprint. <a href="https://www.biorxiv.org/content/10.64898/2026.03.18.712807v1" target="_blank" rel="noopener">bioRxiv 10.64898/2026.03.18.712807</a></li>
+</ol>
+</section>
+
+<footer class="foot">
+  The toys use made-up numbers to show each mechanism; the scores in idea 10 are from the Virtual Cell Challenge 2026 leaderboards.
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  function S(tag, a, p){
+    var e = document.createElementNS(NS, tag);
+    if (a) for (var k in a){ if (k === "text") e.textContent = a[k]; else e.setAttribute(k, a[k]); }
+    if (p) p.appendChild(e);
+    return e;
+  }
+  function lin(d0, d1, r0, r1){ return function(v){ return r0 + (r1 - r0) * (v - d0) / (d1 - d0); }; }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function sum(a){ var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+  function rng(seed){ var s = seed >>> 0; return function(){ s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+  function randn(r){ var u = r() || 1e-9, v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function shuffle(a, r){ for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function cosine(a, b){ var ab = 0, aa = 0, bb = 0; for (var i = 0; i < a.length; i++){ ab += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i]; } return aa && bb ? ab / Math.sqrt(aa * bb) : 0; }
+  function f1(v){ return Math.round(v * 10) / 10; }
+  function f2(v){ return (v < 0 ? "−" : "") + Math.abs(v).toFixed(2); }
+  function sg(v, d){ return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d === undefined ? 2 : d); }
+  function pct(v){ return Math.round(v * 100) + "%"; }
+  function hbar(x0, y, x1, h, r){
+    var w = x1 - x0; if (w <= 0.5) return "M0,0";
+    r = Math.min(r, w / 2, h / 2);
+    return "M" + x0 + "," + y + "H" + (x1 - r) + "A" + r + "," + r + " 0 0 1 " + x1 + "," + (y + r) +
+      "V" + (y + h - r) + "A" + r + "," + r + " 0 0 1 " + (x1 - r) + "," + (y + h) + "H" + x0 + "Z";
+  }
+  /* bar growing left from x0 to x1 < x0, rounded at the data end */
+  function hbarL(x0, y, x1, h, r){
+    var w = x0 - x1; if (w <= 0.5) return "M0,0";
+    r = Math.min(r, w / 2, h / 2);
+    return "M" + x0 + "," + y + "H" + (x1 + r) + "A" + r + "," + r + " 0 0 0 " + x1 + "," + (y + r) +
+      "V" + (y + h - r) + "A" + r + "," + r + " 0 0 0 " + (x1 + r) + "," + (y + h) + "H" + x0 + "Z";
+  }
+  function vbar(x, y0, w, y1, r){
+    var h = Math.abs(y0 - y1); if (h <= 0.5) return "M0,0";
+    r = Math.min(r, w / 2, h);
+    if (y1 < y0) return "M" + x + "," + y0 + "V" + (y1 + r) + "A" + r + "," + r + " 0 0 1 " + (x + r) + "," + y1 +
+      "H" + (x + w - r) + "A" + r + "," + r + " 0 0 1 " + (x + w) + "," + (y1 + r) + "V" + y0 + "Z";
+    return "M" + x + "," + y0 + "V" + (y1 - r) + "A" + r + "," + r + " 0 0 0 " + (x + r) + "," + y1 +
+      "H" + (x + w - r) + "A" + r + "," + r + " 0 0 0 " + (x + w) + "," + (y1 - r) + "V" + y0 + "Z";
+  }
+  function polar(cx, cy, r, a){ return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+  function pt(p){ return f1(p[0]) + "," + f1(p[1]); }
+  /* annular sector, angles in radians, a0 < a1 (clockwise on screen) */
+  function annulus(cx, cy, r0, r1, a0, a1){
+    var lg = (a1 - a0) > Math.PI ? 1 : 0;
+    return "M" + pt(polar(cx, cy, r1, a0)) + "A" + r1 + "," + r1 + " 0 " + lg + " 1 " + pt(polar(cx, cy, r1, a1)) +
+      "L" + pt(polar(cx, cy, r0, a1)) + "A" + r0 + "," + r0 + " 0 " + lg + " 0 " + pt(polar(cx, cy, r0, a0)) + "Z";
+  }
+  function circlePath(cx, cy, r){ return "M" + f1(cx - r) + "," + f1(cy) + "A" + r + "," + r + " 0 1 0 " + f1(cx + r) + "," + f1(cy) + "A" + r + "," + r + " 0 1 0 " + f1(cx - r) + "," + f1(cy) + "Z"; }
+  function erfc(x){
+    var z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+    var r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 +
+      t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? r : 2 - r;
+  }
+  var SUP = {"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+  function pfmt(p){
+    if (!(p > 0)) return "< 10⁻³⁰⁰";
+    if (p >= 0.01) return p.toFixed(2);
+    if (p >= 0.001) return p.toFixed(3);
+    var e = Math.floor(Math.log10(p)), m = Math.round(p / Math.pow(10, e));
+    if (m === 10){ m = 1; e += 1; }
+    return m + " × 10" + String(e).split("").map(function(c){ return SUP[c]; }).join("");
+  }
+  /* Wilcoxon rank-sum (Mann-Whitney) for non-negative integer counts, normal approximation with tie correction */
+  function mwu(a, b){
+    var mx = 0, i;
+    for (i = 0; i < a.length; i++) if (a[i] > mx) mx = a[i];
+    for (i = 0; i < b.length; i++) if (b[i] > mx) mx = b[i];
+    var ca = new Array(mx + 1).fill(0), cb = new Array(mx + 1).fill(0);
+    a.forEach(function(v){ ca[v]++; }); b.forEach(function(v){ cb[v]++; });
+    var n1 = a.length, n2 = b.length, N = n1 + n2, R1 = 0, cum = 0, tie = 0;
+    for (var v = 0; v <= mx; v++){
+      var t = ca[v] + cb[v]; if (!t) continue;
+      R1 += ca[v] * (cum + (t + 1) / 2); cum += t; tie += t * t * t - t;
+    }
+    var U = R1 - n1 * (n1 + 1) / 2, mu = n1 * n2 / 2;
+    var sd = Math.sqrt(n1 * n2 / 12 * ((N + 1) - tie / (N * (N - 1))));
+    var z = (U - mu) / sd;
+    return {z:z, p:erfc(Math.abs(z) / Math.SQRT2)};
+  }
+  function delta(x){ return Math.max(0.51 * Math.pow(Math.max(x, 1) / 7, -0.39), 0.08); }
+  /* push labels apart vertically: items {y}, sorted in place, kept within [lo, hi] */
+  function declutter(items, gap, lo, hi){
+    items.sort(function(a, b){ return a.y - b.y; });
+    for (var i = 0; i < items.length; i++){ if (i && items[i].y < items[i - 1].y + gap) items[i].y = items[i - 1].y + gap; }
+    var over = items.length ? items[items.length - 1].y - hi : 0;
+    if (over > 0) for (var j = items.length - 1; j >= 0; j--){ items[j].y -= over; if (j && items[j - 1].y > items[j].y - gap) items[j - 1].y = items[j].y - gap; else break; }
+    if (items.length && items[0].y < lo){ var d = lo - items[0].y; items.forEach(function(it){ it.y += d; }); }
+    return items;
+  }
+  function tipFor(box){
+    var t = document.createElement("div"); t.className = "tip"; t.hidden = true; box.appendChild(t);
+    return {
+      show: function(html, ev){
+        t.innerHTML = html; t.hidden = false;
+        var r = box.getBoundingClientRect();
+        var x = ev.clientX - r.left, y = ev.clientY - r.top, w = t.offsetWidth, h = t.offsetHeight;
+        var L = x + 14; if (L + w > r.width) L = Math.max(0, x - w - 14);
+        var T = y - h - 12; if (T < 0) T = y + 18;
+        t.style.left = L + "px"; t.style.top = T + "px";
+      },
+      hide: function(){ t.hidden = true; }
+    };
+  }
+  function hover(el, html, tip){
+    el.addEventListener("pointermove", function(ev){ tip.show(typeof html === "function" ? html(ev) : html, ev); });
+    el.addEventListener("pointerleave", function(){ tip.hide(); });
+  }
+  function clickable(el, label, fn){
+    el.setAttribute("tabindex", "0"); el.setAttribute("role", "button"); el.setAttribute("aria-label", label);
+    var c = el.getAttribute("class"); el.setAttribute("class", (c ? c + " " : "") + "clk");
+    el.addEventListener("click", fn);
+    el.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); fn(); } });
+  }
+  function yGrid(svg, Y, vals, x0, x1, fmt){
+    vals.forEach(function(v, i){
+      S("line", {x1:x0, x2:x1, y1:Y(v), y2:Y(v), "class": i === 0 ? "axis" : "grid"}, svg);
+      S("text", {x:x0 - 7, y:Y(v) + 4, "text-anchor":"end", "class":"tick", text:fmt(v)}, svg);
+    });
+  }
+  function xTicks(svg, X, vals, y, fmt){
+    vals.forEach(function(v){ S("text", {x:X(v), y:y, "text-anchor":"middle", "class":"tick", text:fmt(v)}, svg); });
+  }
+  function axisTitles(svg, W, H, m, xt, yt){
+    if (xt) S("text", {x:(m.l + W - m.r) / 2, y:H - 5, "text-anchor":"middle", "class":"ttl", text:xt}, svg);
+    if (yt) S("text", {transform:"translate(12," + ((m.t + H - m.b) / 2) + ") rotate(-90)", "text-anchor":"middle", "class":"ttl", text:yt}, svg);
+  }
+  function pathOf(xs, fx, fy){ return "M" + xs.map(function(v){ return f1(fx(v)) + "," + f1(fy(v)); }).join("L"); }
+  function DIR(v){ return v > 0 ? "up" : v < 0 ? "down" : "noise"; }
+
+  /* ---------- widget scaffold ---------- */
+  function widget(id, setup){
+    var fig = document.getElementById(id); if (!fig) return;
+    var st = {};
+    var api = {
+      fig: fig, st: st,
+      all: function(sel){ return Array.prototype.slice.call(fig.querySelectorAll(sel)); },
+      out: function(k, txt){ api.all('[data-o="' + k + '"]').forEach(function(o){ o.textContent = txt; }); },
+      plot: function(name, H, label){
+        var host = fig.querySelector('.plot[data-p="' + name + '"]');
+        var W = Math.max(240, Math.floor(host.clientWidth || 0));
+        if (typeof H === "function") H = H(W);
+        var old = host.querySelector("svg"); if (old) host.removeChild(old);
+        var svg = S("svg", {width:W, height:H, viewBox:"0 0 " + W + " " + H, "class":"ch", role:"img", "aria-label":label});
+        host.insertBefore(svg, host.firstChild);
+        if (!host._tip) host._tip = tipFor(host);
+        host._tip.hide();
+        return {svg:svg, W:W, H:H, tip:host._tip, host:host};
+      },
+      set: function(k, v){ var inp = fig.querySelector('input[data-k="' + k + '"]'); if (inp) inp.value = v; st[k] = +v; },
+      on: function(sel, fn){ api.all(sel).forEach(function(b){ b.addEventListener("click", function(){ fn(b); api.render(); }); }); },
+      press: function(sel, attr, val){ api.all(sel).forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(val))); }); },
+      render: function(){}
+    };
+    api.all("input[type=range][data-k]").forEach(function(inp){
+      var k = inp.getAttribute("data-k"); st[k] = +inp.value;
+      inp.addEventListener("input", function(){ st[k] = +inp.value; api.render(); });
+    });
+    setup(api);
+    var lastW = -1;
+    function onResize(){ var w = fig.clientWidth; if (w !== lastW){ lastW = w; api.render(); } }
+    if (window.ResizeObserver) new ResizeObserver(onResize).observe(fig); else window.addEventListener("resize", onResize);
+    onResize();
+  }
+
+  /* ================= 1. PDS: scatter + distance matrix ================= */
+  widget("w-pds", function(api){
+    var st = api.st, r = rng(11), T = [], E = [], L = "ABCDEFGH".split("");
+    for (var i = 0; i < 8; i++){
+      var ang = i * Math.PI / 4 + (r() - 0.5) * 0.55, rad = 0.85 + 0.5 * r();
+      T.push([rad * Math.cos(ang), rad * Math.sin(ang)]);
+      E.push([randn(r), randn(r)]);
+    }
+    var m = [0, 0]; T.forEach(function(t){ m[0] += t[0] / 8; m[1] += t[1] / 8; });
+    st.sel = 0;
+    function dist(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    function pick(i){ st.sel = i; api.render(); }
+    api.render = function(){
+      var s = st.spec, nz = st.noise;
+      var P = T.map(function(t, i){ return [m[0] + s * (t[0] - m[0]) + 0.7 * nz * E[i][0], m[1] + s * (t[1] - m[1]) + 0.7 * nz * E[i][1]]; });
+      var D = P.map(function(p){ return T.map(function(t){ return dist(p, t); }); });
+      var RK = D.map(function(row){ var o = row.map(function(d, j){ return j; }).sort(function(a, b){ return row[a] - row[b]; }), rk = []; o.forEach(function(j, k){ rk[j] = k + 1; }); return rk; });
+      var sc = D.map(function(row, i){ var own = row[i], c = 0; row.forEach(function(d, j){ if (j !== i) c += d > own ? 1 : (d === own ? 0.5 : 0); }); return c / 7; });
+      var pds = sum(sc) / 8, k = st.sel;
+      api.out("spec", pct(s)); api.out("noise", pct(nz));
+      api.out("pds", pds.toFixed(2)); api.out("near", sc.filter(function(v){ return v === 1; }).length + " of 8");
+      /* scatter */
+      var pl = api.plot("main", function(W){ return clamp(Math.round(W * 0.8), 260, 380); },
+        "Eight true knockdown responses (letters in hollow rings) and their predictions (purple dots). Toy PDS " + pds.toFixed(2));
+      var svg = pl.svg, W = pl.W, H = pl.H, unit = Math.min(W, H) / 3.9, cx = W / 2, cy = H / 2;
+      function px(p){ return [clamp(cx + p[0] * unit, 10, W - 10), clamp(cy - p[1] * unit, 10, H - 10)]; }
+      var c0 = px(m);
+      S("line", {x1:c0[0] - 7, x2:c0[0] + 7, y1:c0[1], y2:c0[1], "class":"cross"}, svg);
+      S("line", {x1:c0[0], x2:c0[0], y1:c0[1] - 7, y2:c0[1] + 7, "class":"cross"}, svg);
+      S("text", {x:c0[0] - 9, y:c0[1] + 18, "text-anchor":"end", "class":"sub", text:"average of all"}, svg);
+      var ps = px(P[k]), own = D[k][k];
+      T.forEach(function(t, j){
+        var q = px(t);
+        S("line", {x1:ps[0], y1:ps[1], x2:q[0], y2:q[1], "class": j === k ? "s-avg" : (D[k][j] < own ? "wrong" : "thin")}, svg);
+      });
+      T.forEach(function(t, j){
+        var q = px(t);
+        S("circle", {cx:q[0], cy:q[1], r:12, "class":"truth" + (j === k ? " sel" : "")}, svg);
+        S("text", {x:q[0], y:q[1] + 4, "text-anchor":"middle", "class":"tl", text:L[j]}, svg);
+        var h = S("circle", {cx:q[0], cy:q[1], r:14, "class":"hit"}, svg);
+        clickable(h, "Show prediction for knockdown " + L[j], function(){ pick(j); });
+      });
+      P.forEach(function(p, i){
+        var q = px(p);
+        if (i === k) S("circle", {cx:q[0], cy:q[1], r:10, "class":"ring"}, svg);
+        S("circle", {cx:q[0], cy:q[1], r:i === k ? 6.5 : 5, "class":"f-avg"}, svg);
+        var h = S("circle", {cx:q[0], cy:q[1], r:13, "class":"hit"}, svg);
+        clickable(h, "Show prediction for knockdown " + L[i], function(){ pick(i); });
+        hover(h, "<b>Prediction for " + L[i] + "</b><br>closer to its own truth than " + Math.round(sc[i] * 7) + " of 7 others", pl.tip);
+      });
+      /* matrix */
+      var pm = api.plot("matrix", function(W){ return Math.max(16, Math.min(34, Math.floor((W - 30 - 46) / 8))) * 8 + 30; },
+        "Distance matrix: rows are predictions, columns are true responses; darker means closer.");
+      var s2 = pm.svg, cell = Math.max(16, Math.min(34, Math.floor((pm.W - 30 - 46) / 8))), ox = 22, oy = 28;
+      S("text", {x:ox, y:10, "class":"sub", text:"true response →"}, s2);
+      L.forEach(function(l, j){ S("text", {x:ox + j * cell + cell / 2, y:oy - 6, "text-anchor":"middle", "class":"tick", text:l}, s2); });
+      S("rect", {x:ox - 20, y:oy + k * cell - 1, width:cell * 8 + 20 + 40, height:cell + 2, rx:6, "class":"f-surf2"}, s2);
+      L.forEach(function(l, i){
+        S("text", {x:ox - 8, y:oy + i * cell + cell / 2 + 4, "text-anchor":"end", "class": i === k ? "lab strong" : "tick", text:l}, s2);
+        for (var j = 0; j < 8; j++){
+          var c = S("rect", {x:ox + j * cell + 1, y:oy + i * cell + 1, width:cell - 2, height:cell - 2, rx:3, "class":"f-avg", "fill-opacity":(0.06 + 0.94 * Math.pow((8 - RK[i][j]) / 7, 1.6)).toFixed(3)}, s2);
+          (function(i, j){
+            hover(c, "<b>Prediction " + L[i] + " vs truth " + L[j] + "</b><br>" + (RK[i][j] === 1 ? "the closest truth" : "rank " + RK[i][j] + " of 8 by distance") + (i === j ? " · its own" : ""), pm.tip);
+            c.addEventListener("click", function(){ pick(i); });
+          })(i, j);
+        }
+        S("rect", {x:ox + i * cell + 0.5, y:oy + i * cell + 0.5, width:cell - 1, height:cell - 1, rx:4, "class":"hl"}, s2);
+        S("text", {x:ox + 8 * cell + 8, y:oy + i * cell + cell / 2 + 4, "class": sc[i] === 1 ? "val strong" : "val", text:Math.round(sc[i] * 7) + "/7"}, s2);
+        var h = S("rect", {x:0, y:oy + i * cell, width:ox - 2, height:cell, "class":"hit"}, s2);
+        clickable(h, "Follow prediction " + L[i], function(){ pick(i); });
+      });
+    };
+  });
+
+  /* ================= 2. MSE and the budget: curve + gauge, treemap ================= */
+  widget("w-budget", function(api){
+    var st = api.st;
+    var K = [2, 1, 1, 1, 0, 0, 0, 0, 0, 0], BASE = [1.0, 0.8, 0.9, 1.0, 1.2, 1.1, 0.7, 0.85, 1.05, 0.95];
+    function capped(r, q){ return r - 2 * q * Math.sqrt(r) + 2 - Math.min(r, 1); }
+    function plain(r, q){ return r - 2 * q * Math.sqrt(r) + 2; }
+    api.on('[data-act="ours-r"]', function(){ api.set("r", 0.99); });
+    api.on('[data-act="ours-b"]', function(){ api.set("b", 0.35); });
+    /* ordered strip treemap: rows across width w, items keep their order */
+    function strip(items, x, y, w, h){
+      var tot = sum(items.map(function(i){ return i.v; })); if (!tot || w <= 0) return [];
+      var sc = w * h / tot, out = [], row = [], yy = y;
+      function worst(rw){ var s = sum(rw.map(function(i){ return i.v * sc; })), rh = s / w, mx = 0;
+        rw.forEach(function(i){ var ww = i.v * sc / rh, a = Math.max(ww / rh, rh / ww); if (a > mx) mx = a; }); return mx; }
+      function flush(rw){ var s = sum(rw.map(function(i){ return i.v * sc; })), rh = s / w, xx = x;
+        rw.forEach(function(i){ var ww = i.v * sc / rh; out.push({it:i, x:xx, y:yy, w:ww, h:rh}); xx += ww; }); yy += rh; }
+      items.forEach(function(it){ if (!row.length){ row.push(it); return; } if (worst(row.concat([it])) <= worst(row)) row.push(it); else { flush(row); row = [it]; } });
+      if (row.length) flush(row);
+      return out;
+    }
+    api.render = function(){
+      var r = st.r, q = st.q, b = st.b, v = capped(r, q);
+      var verdict = r < 0.9 ? "too timid" : r > 1.1 ? "too bold" : "on budget";
+      api.out("r", r.toFixed(2) + "×"); api.out("q", pct(q)); api.out("b", b.toFixed(2));
+      api.out("mse", v.toFixed(2)); api.out("refund", pct(Math.min(r, 1)));
+      /* curve */
+      var pl = api.plot("curve", function(W){ return W < 480 ? 250 : 280; },
+        "Toy MSE against spread divided by the noise claim; the shaded band is the refund; the minimum is where the spread meets the claim.");
+      var svg = pl.svg, W = pl.W, H = pl.H, m = {l:46, r:14, t:30, b:42};
+      var X = lin(0, 2.5, m.l, W - m.r), Y = lin(0, 4.5, H - m.b, m.t);
+      yGrid(svg, Y, [0, 1, 2, 3, 4], m.l, W - m.r, function(v){ return String(v); });
+      xTicks(svg, X, [0, 0.5, 1, 1.5, 2, 2.5], H - m.b + 16, function(v){ return v + "×"; });
+      axisTitles(svg, W, H, m, "spread of our predictions ÷ the noise claim", "MSE (toy)");
+      var xs = []; for (var i = 0; i <= 120; i++) xs.push(2.5 * i / 120);
+      var top = xs.map(function(x){ return f1(X(x)) + "," + f1(Y(plain(x, q))); });
+      var bot = xs.slice().reverse().map(function(x){ return f1(X(x)) + "," + f1(Y(capped(x, q))); });
+      S("path", {d:"M" + top.join("L") + "L" + bot.join("L") + "Z", "class":"t-avg"}, svg);
+      S("line", {x1:X(1), x2:X(1), y1:m.t - 4, y2:H - m.b, "class":"refline"}, svg);
+      S("text", {x:X(1) - 6, y:m.t - 10, "text-anchor":"end", "class":"note", text:"← too timid"}, svg);
+      S("text", {x:X(1) + 6, y:m.t - 10, "class":"note", text:"too bold →"}, svg);
+      S("path", {d:pathOf(xs, X, function(x){ return Y(plain(x, q)); }), "class":"refline"}, svg);
+      S("path", {d:pathOf(xs, X, function(x){ return Y(capped(x, q)); }), "class":"s-avg"}, svg);
+      var xr = W < 480 ? 1.75 : 1.6, ym = (Y(plain(xr, q)) + Y(capped(xr, q))) / 2;
+      S("text", {x:X(xr), y:ym + 4, "text-anchor":"middle", "class":"note halo", text:"refund"}, svg);
+      S("text", {x:W - m.r - 2, y:Math.max(m.t + 10, Y(plain(2.5, q)) - 8), "text-anchor":"end", "class":"sub", text:"error before refund"}, svg);
+      S("path", {d:"M" + X(0.99) + "," + (H - m.b) + "l-5,8h10z", "class":"f-ink"}, svg);
+      S("line", {x1:X(r), x2:X(r), y1:Y(v), y2:H - m.b, "class":"cross"}, svg);
+      S("circle", {cx:X(r), cy:Y(v), r:9, "class":"ring"}, svg);
+      S("circle", {cx:X(r), cy:Y(v), r:5.5, "class":"f-avg"}, svg);
+      /* gauge */
+      var pg = api.plot("gauge", function(W){ var R = Math.min(W / 2 - 28, 100); return Math.round(R + 58); }, "Budget meter: spread against the noise claim, " + r.toFixed(2) + " times, " + verdict + ".");
+      var g = pg.svg, R = Math.min(pg.W / 2 - 28, 100), gx = pg.W / 2, gy = R + 14, r0 = R * 0.66;
+      function ang(v){ return Math.PI + Math.PI * clamp(v, 0, 2.5) / 2.5; }
+      S("path", {d:annulus(gx, gy, r0, R, ang(0), ang(0.9)), "class":"f-surf2"}, g);
+      S("path", {d:annulus(gx, gy, r0, R, ang(0.9), ang(1.1)), "class":"f-avg"}, g);
+      S("path", {d:annulus(gx, gy, r0, R, ang(1.1), ang(2.5)), "class":"f-noise", "fill-opacity":"0.55"}, g);
+      [0, 1, 2].forEach(function(v){ var a = ang(v), p0 = polar(gx, gy, R + 2, a), p1 = polar(gx, gy, R + 7, a);
+        S("line", {x1:p0[0], y1:p0[1], x2:p1[0], y2:p1[1], "class":"axis"}, g);
+        var tp = polar(gx, gy, R + 15, a); S("text", {x:tp[0], y:tp[1] + 4, "text-anchor":"middle", "class":"tick", text:v + "×"}, g); });
+      var nd = polar(gx, gy, R - 4, ang(r));
+      S("line", {x1:gx, y1:gy, x2:nd[0], y2:nd[1], "class":"needle"}, g);
+      S("circle", {cx:gx, cy:gy, r:6, "class":"f-ink"}, g);
+      S("text", {x:gx - r0 + 2, y:gy + 18, "text-anchor":"middle", "class":"sub", text:"timid"}, g);
+      S("text", {x:gx + r0 - 2, y:gy + 18, "text-anchor":"middle", "class":"sub", text:"bold"}, g);
+      S("text", {x:gx, y:gy + 30, "text-anchor":"middle", "class":"mid", text:verdict}, g);
+      /* treemap */
+      var e = BASE.map(function(bs, i){ var gg = bs * (1 + b * K[i]); return gg * gg; }), tot = sum(e);
+      var sh = e.map(function(x){ return x / tot; });
+      var meas = sum(sh.filter(function(s, i){ return K[i] > 0; }));
+      api.out("share", pct(meas));
+      var pt2 = api.plot("tree", function(W){ return clamp(Math.round(W * 0.42), 200, 260); }, "Treemap of the fixed budget: ten knockdowns, area is share. Knockdowns backed by screens take " + pct(meas) + ".");
+      var s2 = pt2.svg, W2 = pt2.W, H2 = pt2.H, hy = 20, gp = 4;
+      var wA = (W2 - gp) * meas, wB = (W2 - gp) - wA;
+      var A = [], B = [];
+      sh.forEach(function(s, i){ (K[i] ? A : B).push({v:s, i:i}); });
+      S("text", {x:0, y:13, "class":"lab strong", text:"screens " + pct(meas)}, s2);
+      S("text", {x:W2, y:13, "text-anchor":"end", "class":"lab", text:"none " + pct(1 - meas)}, s2);
+      strip(A, 0, hy, wA, H2 - hy).concat(strip(B, wA + gp, hy, wB, H2 - hy)).forEach(function(t){
+        var i = t.it.i, x = t.x + 1, y = t.y + 1, w = Math.max(0, t.w - 2), h = Math.max(0, t.h - 2);
+        var cl = K[i] === 2 ? "f-avg" : K[i] === 1 ? "f-avg" : "f-noise";
+        var rc = S("rect", {x:x, y:y, width:w, height:h, rx:4, "class":cl, "fill-opacity": K[i] === 1 ? "0.55" : "1"}, s2);
+        hover(rc, "<b>Knockdown " + (i + 1) + "</b><br>" + (K[i] === 2 ? "backed by two screens" : K[i] === 1 ? "backed by one screen" : "no screen") + "<br>" + (t.it.v * 100).toFixed(1) + "% of the budget", pt2.tip);
+        if (w > 44 && h > 34){
+          var tc = K[i] === 2 ? "lab on-avg" : "lab";
+          S("text", {x:x + 7, y:y + 16, "class":tc, text:"KD " + (i + 1)}, s2);
+          S("text", {x:x + 7, y:y + 30, "class":(K[i] === 2 ? "val on-avg" : "val"), text:(t.it.v * 100).toFixed(1) + "%"}, s2);
+        }
+      });
+    };
+  });
+
+  /* ================= 3. NMAE: lollipop + waterfall ================= */
+  widget("w-nmae", function(api){
+    var st = api.st, T = [1.2, -0.8, 0.6, -1.4, 0.4, 0.9, -0.5, 0.3, -0.9, 1.0, -0.3, 0.7], r = rng(5);
+    var B = T.map(function(t){ var p = t * 0.85 + 0.22 * randn(r); return Math.sign(p) === Math.sign(t) ? p : t * 0.5; });
+    var REF = sum(T.map(Math.abs));
+    st.flip = T.map(function(){ return 1; });
+    var rf = rng(9);
+    api.on('[data-act="zero"]', function(){ api.set("scale", 0); });
+    api.on('[data-act="reset"]', function(){ api.set("scale", 1); st.flip = T.map(function(){ return 1; }); });
+    api.on('[data-act="flip"]', function(){
+      var cand = []; st.flip.forEach(function(f, i){ if (f === 1) cand.push(i); });
+      if (cand.length) st.flip[cand[Math.floor(rf() * cand.length)]] = -1;
+    });
+    function flipGene(i){ st.flip[i] *= -1; api.render(); }
+    api.render = function(){
+      var s = st.scale, P = B.map(function(b, i){ return s * st.flip[i] * b; });
+      var ERR = P.map(function(p, i){ return Math.abs(p - T[i]); });
+      var nmae = sum(ERR) / REF;
+      var nf = st.flip.filter(function(f){ return f < 0; }).length;
+      api.out("scale", pct(s)); api.out("nmae", nmae.toFixed(2)); api.out("nflip", String(nf));
+      /* lollipop */
+      var pl = api.plot("main", function(W){ return W < 480 ? 230 : 260; }, "Diverging lollipops: twelve genes, true fold change as hollow rings, our prediction as coloured dots. NMAE " + nmae.toFixed(2));
+      var svg = pl.svg, W = pl.W, H = pl.H, m = {l:42, r:8, t:8, b:28};
+      var mx = Math.max(1.6, Math.max.apply(null, P.map(Math.abs))) * 1.1;
+      var X = lin(0, 12, m.l, W - m.r), Y = lin(-mx, mx, H - m.b, m.t);
+      S("rect", {x:m.l, y:m.t, width:W - m.l - m.r, height:Y(0) - m.t, "class":"t-up"}, svg);
+      S("rect", {x:m.l, y:Y(0), width:W - m.l - m.r, height:H - m.b - Y(0), "class":"t-down"}, svg);
+      S("text", {x:m.l + 6, y:m.t + 14, "class":"sub", text:"▲ up"}, svg);
+      S("text", {x:m.l + 6, y:H - m.b - 6, "class":"sub", text:"▼ down"}, svg);
+      [-1, 1].forEach(function(v){ S("line", {x1:m.l, x2:W - m.r, y1:Y(v), y2:Y(v), "class":"grid"}, svg); S("text", {x:m.l - 7, y:Y(v) + 4, "text-anchor":"end", "class":"tick", text:(v > 0 ? "+" : "−") + "1"}, svg); });
+      S("text", {x:m.l - 7, y:Y(0) + 4, "text-anchor":"end", "class":"tick", text:"0"}, svg);
+      S("line", {x1:m.l, x2:W - m.r, y1:Y(0), y2:Y(0), "class":"axis"}, svg);
+      axisTitles(svg, W, H, m, "twelve genes that truly change · click one to flip our sign", "log₂ fold change");
+      var band = (W - m.l - m.r) / 12, off = Math.min(9, band * 0.22);
+      T.forEach(function(t, i){
+        var c = X(i + 0.5), d = DIR(P[i]), wrongSign = P[i] * t < 0;
+        S("line", {x1:c, x2:c, y1:Y(0), y2:Y(P[i]), "class":"s-" + (d === "noise" ? "down" : d), "stroke-opacity": d === "noise" ? "0" : "1"}, svg);
+        S("line", {x1:c + off, x2:c + off, y1:Y(t), y2:Y(P[i]), "class": wrongSign ? "wrong" : "l-ink2"}, svg);
+        S("circle", {cx:c, cy:Y(t), r:6, "class":"truth-o"}, svg);
+        S("circle", {cx:c, cy:Y(P[i]), r:5, "class": d === "noise" ? "f-noise" : "f-" + d}, svg);
+        var h = S("rect", {x:X(i), y:m.t, width:band, height:H - m.t - m.b, "class":"hit"}, svg);
+        clickable(h, "Flip the predicted sign of gene " + (i + 1), function(){ flipGene(i); });
+        hover(h, "<b>Gene " + (i + 1) + "</b><br>truth <span class='m'>" + sg(t) + "</span>, ours <span class='m'>" + sg(P[i]) +
+          "</span><br>error <span class='m'>" + ERR[i].toFixed(2) + "</span>" + (wrongSign ? " · wrong sign" : "") + " · click to flip", pl.tip);
+      });
+      /* waterfall */
+      var pw = api.plot("fall", 210, "Waterfall: each gene's error adds to the total; the total over the no-change reference is NMAE " + nmae.toFixed(2));
+      var s2 = pw.svg, W2 = pw.W, H2 = pw.H, m2 = {l:42, r:8, t:12, b:26};
+      var top = Math.max(1.25, nmae * 1.08), Y2 = lin(0, top, H2 - m2.b, m2.t), X2 = lin(0, 13, m2.l, W2 - m2.r), bw = Math.min(26, (W2 - m2.l - m2.r) / 13 * 0.7);
+      var gt = top > 2.2 ? [0, 1, 2, 3] : [0, 0.5, 1];
+      yGrid(s2, Y2, gt.filter(function(v){ return v <= top; }), m2.l, W2 - m2.r, function(v){ return v.toFixed(1); });
+      S("line", {x1:m2.l, x2:W2 - m2.r, y1:Y2(1), y2:Y2(1), "class":"refline"}, s2);
+      S("text", {x:m2.l + 4, y:Y2(1) - 5, "class":"sub halo", text:"predicting no change = 1.00"}, s2);
+      var cum = 0;
+      ERR.forEach(function(e, i){
+        var c = X2(i + 0.5), a = cum / REF, b2 = (cum + e) / REF, wrongSign = P[i] * T[i] < 0;
+        var rc = S("rect", {x:c - bw / 2, y:Y2(b2), width:bw, height:Math.max(0.5, Y2(a) - Y2(b2)), rx:2, "class": wrongSign ? "f-ink" : "f-noise"}, s2);
+        if (i < 11) S("line", {x1:c + bw / 2, x2:X2(i + 1.5) - bw / 2, y1:Y2(b2), y2:Y2(b2), "class":"thin"}, s2);
+        hover(rc, "<b>Gene " + (i + 1) + "</b><br>adds <span class='m'>" + (e / REF).toFixed(2) + "</span> to NMAE" + (wrongSign ? " · wrong sign" : ""), pw.tip);
+        S("text", {x:c, y:H2 - m2.b + 15, "text-anchor":"middle", "class":"tick", text:String(i + 1)}, s2);
+        cum += e;
+      });
+      var cT = X2(12.5);
+      S("path", {d:vbar(cT - bw / 2 - 2, Y2(0), bw + 4, Y2(nmae), 3), "class":"f-cell"}, s2);
+      S("text", {x:cT, y:Y2(nmae) - 6, "text-anchor":"middle", "class":"val strong", text:nmae.toFixed(2)}, s2);
+      S("text", {x:cT, y:H2 - m2.b + 15, "text-anchor":"middle", "class":"tick", text:"total"}, s2);
+    };
+  });
+
+  /* ================= 4. how many genes to call: tiles + Euler + small multiples ================= */
+  widget("w-calls", function(api){
+    var st = api.st, r = rng(21), G = [], i;
+    for (i = 0; i < 60; i++){
+      var tr = r() < 0.75 * Math.exp(-i / 10) + 0.06, dir = r() < 0.55 ? 1 : -1, acc = 0.95 - 0.4 * i / 60;
+      var ours = tr ? (r() < acc ? dir : -dir) : (r() < 0.5 ? 1 : -1);
+      G.push({tr:tr, dir:tr ? dir : 0, ours:ours});
+    }
+    var nTrue = G.filter(function(g){ return g.tr; }).length, M = [{fid:0, jac:0, reach:0, hit:0, corr:0}], corr = 0, hit = 0;
+    for (i = 0; i < 60; i++){
+      if (G[i].tr){ hit++; if (G[i].ours === G[i].dir) corr++; }
+      var n = i + 1; M.push({fid:corr / n, jac:hit / (n + nTrue - hit), reach:corr / nTrue, hit:hit, corr:corr});
+    }
+    api.out("ntrue", String(nTrue));
+    function lens(r1, r2, d){
+      if (d >= r1 + r2) return 0;
+      if (d <= Math.abs(r1 - r2)) return Math.PI * Math.pow(Math.min(r1, r2), 2);
+      var a = r1 * r1 * Math.acos(clamp((d * d + r1 * r1 - r2 * r2) / (2 * d * r1), -1, 1)),
+          b = r2 * r2 * Math.acos(clamp((d * d + r2 * r2 - r1 * r1) / (2 * d * r2), -1, 1)),
+          c = 0.5 * Math.sqrt(Math.max(0, (-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)));
+      return a + b - c;
+    }
+    function solveD(r1, r2, A){
+      var lo = Math.abs(r1 - r2), hi = r1 + r2;
+      if (A <= 0) return hi + 8;
+      if (A >= Math.PI * Math.pow(Math.min(r1, r2), 2) - 1e-9) return lo;
+      for (var k = 0; k < 60; k++){ var mid = (lo + hi) / 2; if (lens(r1, r2, mid) > A) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    }
+    api.render = function(){
+      var n = Math.round(st.n), mm = M[n];
+      api.out("n", String(n)); api.out("fid", n ? mm.fid.toFixed(2) : "–"); api.out("jac", mm.jac.toFixed(2)); api.out("reach", mm.reach.toFixed(2));
+      /* tiles */
+      var pl = api.plot("tiles", function(W){ return Math.min(40, Math.floor(W / 10)) * 6 + 4; }, "Sixty genes ranked by our confidence; colour is the true direction, arrows are ours; the first " + n + " are called.");
+      var p = Math.min(40, Math.floor(pl.W / 10)), sz = p - 6;
+      G.forEach(function(g, i){
+        var x = (i % 10) * p + 3, y = Math.floor(i / 10) * p + 3, called = i < n;
+        var grp = S("g", {opacity: called ? 1 : 0.35}, pl.svg);
+        S("rect", {x:x, y:y, width:sz, height:sz, rx:5, "class": g.tr ? (g.dir > 0 ? "f-up" : "f-down") : "tile-none"}, grp);
+        S("text", {x:x + sz / 2, y:y + sz / 2 + 4, "text-anchor":"middle", "class":"glyph" + (g.tr ? " on" : ""), text: g.ours > 0 ? "▲" : "▼"}, grp);
+        if (called) S("rect", {x:x - 1.5, y:y - 1.5, width:sz + 3, height:sz + 3, rx:6, "class": g.tr && g.ours === g.dir ? "call-ok" : "call-bad"}, grp);
+        var h = S("rect", {x:x - 3, y:y - 3, width:p, height:p, "class":"hit"}, pl.svg);
+        hover(h, "<b>Confidence rank " + (i + 1) + "</b><br>" + (g.tr ? "truly goes " + (g.dir > 0 ? "up" : "down") : "no real change") +
+          "<br>we predict " + (g.ours > 0 ? "up" : "down") + (called ? " · called" : " · not called"), pl.tip);
+      });
+      /* Euler */
+      var pe = api.plot("euler", function(W){ return clamp(Math.round(W * 0.72), 220, 270); }, "Euler diagram: our " + n + " calls against " + nTrue + " true hits; " + mm.hit + " in both. JAC " + mm.jac.toFixed(2));
+      var se = pe.svg, We = pe.W, He = pe.H, Rm = Math.min(We * 0.27, (He - 70) / 2), sc = Math.PI * Rm * Rm / 60;
+      var r1 = Math.sqrt(n * sc / Math.PI), r2 = Math.sqrt(nTrue * sc / Math.PI), d = n ? solveD(r1, r2, mm.hit * sc) : r2 + 8;
+      var cyE = 28 + Rm, x1 = 0, x2 = d;
+      var minX = Math.min(x1 - r1, x2 - r2), maxX = Math.max(x1 + r1, x2 + r2), shift = We / 2 - (minX + maxX) / 2;
+      x1 += shift; x2 += shift;
+      if (n) S("circle", {cx:x1, cy:cyE, r:r1, "class":"t-cell"}, se);
+      S("circle", {cx:x2, cy:cyE, r:r2, "class":"truth-o"}, se);
+      if (n) S("circle", {cx:x1, cy:cyE, r:r1, "class":"s-cell"}, se);
+      S("text", {x:x1 - (n ? r1 * 0.2 : 0), y:14, "text-anchor":"end", "class":"lab", text:"our calls · " + n}, se);
+      S("text", {x:x2 + r2 * 0.2, y:14, "class":"lab", text:"true hits · " + nTrue}, se);
+      var only = n - mm.hit, miss = nTrue - mm.hit;
+      if (n && only > 0){ var lx = ((x1 - r1) + Math.min(Math.max(x2 - r2, x1 - r1 + 8), x1 + r1)) / 2; S("text", {x:Math.max(12, lx), y:cyE + 5, "text-anchor":"middle", "class":"mid", text:String(only)}, se); }
+      if (mm.hit > 0){
+        var lxB = d <= Math.abs(r1 - r2) ? (r1 < r2 ? x1 : x2) : ((x2 - r2) + (x1 + r1)) / 2;
+        S("text", {x:lxB, y:cyE - 2, "text-anchor":"middle", "class":"big halo", text:String(mm.hit)}, se);
+        S("text", {x:lxB, y:cyE + 14, "text-anchor":"middle", "class":"sub halo", text:mm.corr + " right way"}, se);
+      }
+      if (miss > 0){ var mxx = (Math.max(n ? x1 + r1 : x2 - r2, x2 - r2) + x2 + r2) / 2; S("text", {x:Math.min(We - 10, mxx), y:cyE + 5, "text-anchor":"middle", "class":"mid", text:String(miss)}, se); }
+      S("text", {x:We / 2, y:He - 22, "text-anchor":"middle", "class":"note", text:"overlap ÷ union = " + mm.hit + " ÷ " + (n + nTrue - mm.hit)}, se);
+      S("text", {x:We / 2, y:He - 4, "text-anchor":"middle", "class":"mid", text:"JAC " + mm.jac.toFixed(2)}, se);
+      /* small multiples */
+      var wide = api.fig.clientWidth >= 560;
+      var pm = api.plot("multi", wide ? 150 : 3 * 118, "Three small charts: right direction among calls, overlap with true hits, and true hits found, against the number of calls.");
+      var sm = pm.svg, Wm = pm.W, PAN = [["fid", "Right direction among calls", "like FID"], ["jac", "Overlap with true hits", "JAC"], ["reach", "True hits found, right way", "like REACH"]];
+      PAN.forEach(function(pn, k){
+        var pw = wide ? (Wm - 32) / 3 : Wm, ph = wide ? 150 : 118, ox = wide ? k * (pw + 16) : 0, oy = wide ? 0 : k * ph;
+        var mg = {l:30, r:8, t:24, b:22}, Xp = lin(0, 60, ox + mg.l, ox + pw - mg.r), Yp = lin(0, 1, oy + ph - mg.b, oy + mg.t);
+        S("text", {x:ox, y:oy + 12, "class":"lab", text:pn[1]}, sm);
+        S("text", {x:ox + pw, y:oy + 12, "text-anchor":"end", "class":"sub", text:pn[2]}, sm);
+        [0, 0.5, 1].forEach(function(v, i){ S("line", {x1:ox + mg.l, x2:ox + pw - mg.r, y1:Yp(v), y2:Yp(v), "class": i ? "grid" : "axis"}, sm); S("text", {x:ox + mg.l - 6, y:Yp(v) + 4, "text-anchor":"end", "class":"tick", text:v.toFixed(1)}, sm); });
+        [0, 30, 60].forEach(function(v){ S("text", {x:Xp(v), y:oy + ph - mg.b + 14, "text-anchor":"middle", "class":"tick", text:String(v)}, sm); });
+        S("line", {x1:Xp(nTrue), x2:Xp(nTrue), y1:oy + mg.t, y2:oy + ph - mg.b, "class":"refline"}, sm);
+        if (k === 1) S("text", {x:Xp(nTrue) + 4, y:oy + mg.t + 10, "class":"sub", text:"true hits"}, sm);
+        var ns = []; for (var j = pn[0] === "fid" ? 1 : 0; j <= 60; j++) ns.push(j);
+        S("path", {d:pathOf(ns, Xp, function(j){ return Yp(M[j][pn[0]]); }), "class":"s-cell"}, sm);
+        S("line", {x1:Xp(n), x2:Xp(n), y1:oy + mg.t, y2:oy + ph - mg.b, "class":"cross"}, sm);
+        if (n || pn[0] !== "fid"){ S("circle", {cx:Xp(n), cy:Yp(mm[pn[0]]), r:6.5, "class":"ring"}, sm); S("circle", {cx:Xp(n), cy:Yp(mm[pn[0]]), r:3.5, "class":"f-cell"}, sm); }
+        var h = S("rect", {x:ox + mg.l, y:oy + mg.t, width:pw - mg.l - mg.r, height:ph - mg.t - mg.b, "class":"hit"}, sm);
+        hover(h, function(ev){
+          var bx = pm.host.getBoundingClientRect(), xx = ev.clientX - bx.left;
+          var nn = clamp(Math.round((xx - (ox + mg.l)) / (pw - mg.l - mg.r) * 60), 0, 60);
+          return "<b>" + nn + " calls</b><br>" + pn[1].toLowerCase() + ": <span class='m'>" + (nn || pn[0] !== "fid" ? M[nn][pn[0]].toFixed(2) : "–") + "</span>";
+        }, pm.tip);
+      });
+    };
+  });
+
+  /* ================= 5. transfer: radar + bullet ================= */
+  widget("w-transfer", function(api){
+    var st = api.st, r = rng(392), N = 10, c = [], ud = [], i;
+    var PROG = ["Ribosome", "Cell cycle", "p53 / stress", "MYC targets", "Interferon", "Cholesterol", "Apoptosis", "Translation", "OXPHOS", "Unfolded protein"];
+    for (i = 0; i < N; i++){ c.push(randn(r)); ud.push(0.9 * randn(r)); }
+    var d = c.map(function(v, i){ return v + ud[i]; });
+    function mk(same){ return c.map(function(v, i){ return v + (same ? ud[i] : 0.9 * randn(r)) + 0.7 * randn(r); }); }
+    var NAMES = {k562:"K562", hct:"HCT116", hek:"HEK293T", cd4:"CD4⁺ T cells", same:"same-line screen"};
+    var SRC = {k562:mk(false), hct:mk(false), hek:mk(false), cd4:mk(false), same:mk(true)};
+    var ceil = cosine(c, d);
+    st.on = {k562:true};
+    api.on("[data-src]", function(b){ var k = b.getAttribute("data-src"); st.on[k] = !st.on[k]; });
+    api.out("ceil", ceil.toFixed(2));
+    api.render = function(){
+      var keys = Object.keys(SRC).filter(function(k){ return st.on[k]; });
+      api.all("[data-src]").forEach(function(b){ b.setAttribute("aria-pressed", String(!!st.on[b.getAttribute("data-src")])); });
+      var pred = c.map(function(){ return 0; });
+      keys.forEach(function(k){ SRC[k].forEach(function(v, i){ pred[i] += v / keys.length; }); });
+      var cs = keys.length ? cosine(pred, d) : 0;
+      api.out("cos", cs.toFixed(2)); api.out("nsrc", String(keys.length));
+      /* radar */
+      var pl = api.plot("radar", function(W){ return clamp(Math.round(W * 0.8), 300, 380); }, "Radar chart of one knockdown's response across ten gene programmes: the hidden truth (dashed), each selected screen (thin teal) and our averaged prediction (purple). Cosine " + cs.toFixed(2));
+      var svg = pl.svg, W = pl.W, H = pl.H, lab = W < 420 ? 66 : 80, R = Math.min(W / 2 - lab, H / 2 - 26), cx = W / 2, cy = H / 2, VMIN = -3, VMAX = 3;
+      function rad(v){ return R * (clamp(v, VMIN, VMAX) - VMIN) / (VMAX - VMIN); }
+      function A(k){ return -Math.PI / 2 + 2 * Math.PI * k / N; }
+      function poly(vals){ return "M" + vals.map(function(v, k){ return pt(polar(cx, cy, rad(v), A(k))); }).join("L") + "Z"; }
+      S("path", {d:circlePath(cx, cy, R) + circlePath(cx, cy, R / 2), "fill-rule":"evenodd", "class":"t-up"}, svg);
+      S("circle", {cx:cx, cy:cy, r:R / 2, "class":"t-down"}, svg);
+      [-2, -1, 1, 2].forEach(function(v){ S("circle", {cx:cx, cy:cy, r:rad(v), "class":"grid", fill:"none"}, svg); });
+      S("circle", {cx:cx, cy:cy, r:R / 2, "class":"axis", fill:"none", "stroke-width":"1.5"}, svg);
+      for (var k = 0; k < N; k++){
+        var e0 = polar(cx, cy, R, A(k)); S("line", {x1:cx, y1:cy, x2:e0[0], y2:e0[1], "class":"grid"}, svg);
+        var lp = polar(cx, cy, R + 10, A(k)), co = Math.cos(A(k));
+        var words = PROG[k].split(" "), lines = W < 520 && words.length > 1 ? [words.slice(0, -1).join(" "), words[words.length - 1]] : [PROG[k]];
+        lines.forEach(function(ln, li){
+          S("text", {x:lp[0], y:lp[1] + 4 + (li - (lines.length - 1) / 2) * 12 + (Math.sin(A(k)) > 0.5 ? 6 : Math.sin(A(k)) < -0.5 ? -4 : 0), "text-anchor": co > 0.3 ? "start" : co < -0.3 ? "end" : "middle", "class":"sub", text:ln}, svg);
+        });
+      }
+      S("text", {x:cx + 4, y:cy - R / 2 - 4, "class":"tick halo", text:"0"}, svg);
+      S("text", {x:cx + 4, y:cy - rad(2) - 4, "class":"tick halo", text:"+2"}, svg);
+      keys.forEach(function(k){ S("path", {d:poly(SRC[k]), "class":"s-meas", "stroke-opacity":"0.7"}, svg); });
+      if (keys.length){
+        S("path", {d:poly(pred), "class":"t-avg"}, svg);
+        S("path", {d:poly(pred), "class":"s-avg"}, svg);
+      }
+      S("path", {d:poly(d), "class":"truth-l"}, svg);
+      if (keys.length) pred.forEach(function(v, k){ var q = polar(cx, cy, rad(v), A(k)); S("circle", {cx:q[0], cy:q[1], r:3.5, "class":"f-avg"}, svg); });
+      for (k = 0; k < N; k++){
+        var w = S("path", {d:annulus(cx, cy, 0, R + 18, A(k) - Math.PI / N, A(k) + Math.PI / N), "class":"hit"}, svg);
+        (function(k){
+          hover(w, function(){
+            var h = "<b>" + PROG[k] + "</b><br>truth <span class='m'>" + sg(d[k], 1) + "</span>";
+            if (keys.length) h += " · ours <span class='m'>" + sg(pred[k], 1) + "</span>";
+            keys.forEach(function(s){ h += "<br>" + NAMES[s] + " <span class='m'>" + sg(SRC[s][k], 1) + "</span>"; });
+            return h;
+          }, pl.tip);
+        })(k);
+      }
+      if (!keys.length) S("text", {x:cx, y:cy + 4, "text-anchor":"middle", "class":"note halo", text:"pick a screen"}, svg);
+      /* bullet */
+      var wideB = pl.W >= 520;
+      var pb = api.plot("bullet", wideB ? 78 : 82, "Bullet chart: our agreement " + cs.toFixed(2) + " against Arc's 0.55 and the ceiling " + ceil.toFixed(2) + ".");
+      var sb = pb.svg, Wb = pb.W, Xb = lin(0, 1, 6, Wb - 8), by = 22, bh = 26;
+      S("rect", {x:Xb(0), y:by, width:Xb(0.55) - Xb(0), height:bh, "class":"f-surf2"}, sb);
+      S("rect", {x:Xb(0.55), y:by, width:Xb(ceil) - Xb(0.55), height:bh, "class":"t-meas"}, sb);
+      S("rect", {x:Xb(ceil), y:by, width:Xb(1) - Xb(ceil), height:bh, "class":"f-surf"}, sb);
+      S("path", {d:hbar(Xb(0), by + bh / 2 - 5, Xb(Math.max(cs, 0.004)), 10, 3), "class":"f-avg"}, sb);
+      S("line", {x1:Xb(ceil), x2:Xb(ceil), y1:by - 4, y2:by + bh + 4, "class":"l-ink"}, sb);
+      S("line", {x1:Xb(0.55), x2:Xb(0.55), y1:by, y2:by + bh, "class":"refline"}, sb);
+      if (wideB){
+        S("text", {x:Xb(0.275), y:14, "text-anchor":"middle", "class":"sub", text:"real lines agree only this much (Arc 0.55)"}, sb);
+        S("text", {x:Xb((0.55 + ceil) / 2), y:14, "text-anchor":"middle", "class":"sub", text:"averaging"}, sb);
+        S("text", {x:Xb((ceil + 1) / 2), y:14, "text-anchor":"middle", "class":"sub", text:"needs the line's own data"}, sb);
+      } else {
+        S("text", {x:Xb(0), y:14, "class":"sub", text:"grey: lines agree · teal: averaging can reach"}, sb);
+      }
+      S("text", {x:Xb(0), y:by + bh + 16, "class":"tick", text:"0"}, sb);
+      S("text", {x:Xb(1), y:by + bh + 16, "text-anchor":"end", "class":"tick", text:"1"}, sb);
+      S("text", {x:Xb(0.55), y:by + bh + 16, "text-anchor":"end", "class":"tick", text:"0.55 Arc"}, sb);
+      S("text", {x:Xb(ceil) + 3, y:by + bh + 16, "class":"tick", text:(wideB ? "ceiling " : "") + ceil.toFixed(2)}, sb);
+    };
+  });
+
+  /* ================= 6. trust what is significant: jitter-slope + rule ================= */
+  widget("w-trust", function(api){
+    var st = api.st, r = rng(44), E = [], i;
+    for (i = 0; i < 220; i++){
+      var eff = r() < 0.22 ? (r() < 0.5 ? -1 : 1) * (1 + 3 * r()) : 0;
+      E.push({t:eff, z:eff + randn(r), j1:2 * r() - 1, j2:2 * r() - 1});
+    }
+    var base = sum(E.map(function(e){ return (e.z - e.t) * (e.z - e.t); }));
+    function w(z){ return st.z0 > 0 ? st.f + (1 - st.f) * z * z / (z * z + st.z0) : 1; }
+    api.on('[data-act="all"]', function(){ api.set("z0", 0); api.set("f", 0.3); });
+    api.on('[data-act="ours"]', function(){ api.set("z0", 8); api.set("f", 0.3); });
+    var ordered = E.slice().sort(function(a, b){ return (a.t ? 1 : 0) - (b.t ? 1 : 0); });
+    api.render = function(){
+      api.out("z0", st.z0.toFixed(1)); api.out("f", pct(st.f));
+      var err = sum(E.map(function(e){ var v = w(e.z) * e.z - e.t; return v * v; })) / base;
+      var wz = E.filter(function(e){ return e.t === 0; }), wr = E.filter(function(e){ return e.t !== 0; });
+      api.out("err", err.toFixed(2));
+      api.out("wnoise", pct(sum(wz.map(function(e){ return w(e.z); })) / wz.length));
+      api.out("wreal", pct(sum(wr.map(function(e){ return w(e.z); })) / wr.length));
+      /* jitter + slope */
+      var pl = api.plot("main", function(W){ return W < 480 ? 280 : 300; }, "Each of 220 measured values drawn as a thread from what was measured (top) to what we keep (bottom). Grey threads are pure noise.");
+      var svg = pl.svg, W = pl.W, H = pl.H, m = {l:12, r:12, t:30, b:34};
+      var X = lin(-6, 6, m.l, W - m.r), yT = m.t + 34, yB = H - m.b - 34, J = 26;
+      S("rect", {x:m.l, y:yT - J - 6, width:W - m.l - m.r, height:2 * J + 12, rx:8, "class":"t-meas"}, svg);
+      S("rect", {x:m.l, y:yB - J - 6, width:W - m.l - m.r, height:2 * J + 12, rx:8, "class":"f-surf"}, svg);
+      S("text", {x:m.l + 2, y:yT - J - 12, "class":"lab", text:"measured"}, svg);
+      S("text", {x:m.l + 2, y:yB - J - 12, "class":"lab", text:"what we keep"}, svg);
+      S("line", {x1:X(0), x2:X(0), y1:yT - J - 6, y2:yB + J + 6, "class":"refline"}, svg);
+      xTicks(svg, X, [-4, -2, 0, 2, 4], H - m.b + 18, function(v){ return v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0"; });
+      S("text", {x:W / 2, y:H - 2, "text-anchor":"middle", "class":"ttl", text:"value, in units of its noise"}, svg);
+      var gL = S("g", {}, svg), gD = S("g", {}, svg);
+      ordered.forEach(function(e){
+        if (Math.abs(e.z) > 6) return;
+        var k = e.t > 0 ? "up" : e.t < 0 ? "down" : "noise", kept = w(e.z) * e.z;
+        var x0 = X(e.z), y0 = yT + e.j1 * J, x1 = X(kept), y1 = yB + e.j2 * J;
+        S("path", {d:"M" + f1(x0) + "," + f1(y0) + "C" + f1(x0) + "," + f1((y0 + y1) / 2) + " " + f1(x1) + "," + f1((y0 + y1) / 2) + " " + f1(x1) + "," + f1(y1),
+          "class": k === "noise" ? "thin" : "s-" + k, "stroke-width": k === "noise" ? "0.8" : "1", "stroke-opacity": k === "noise" ? "0.9" : "0.5", fill:"none"}, gL);
+        S("circle", {cx:x0, cy:y0, r:2.7, "class":"f-" + k}, gD);
+        S("circle", {cx:x1, cy:y1, r:2.7, "class":"f-" + k}, gD);
+      });
+      /* rule */
+      var pr = api.plot("rule", function(W){ return clamp(Math.round(W * 0.95), 190, 240); }, "The trust rule: what we keep against what was measured.");
+      var s2 = pr.svg, W2 = pr.W, H2 = pr.H, m2 = {l:34, r:8, t:10, b:30};
+      var X2 = lin(-6, 6, m2.l, W2 - m2.r), Y2 = lin(-6, 6, H2 - m2.b, m2.t);
+      S("rect", {x:X2(-1.96), y:m2.t, width:X2(1.96) - X2(-1.96), height:H2 - m2.t - m2.b, "class":"f-surf2"}, s2);
+      S("text", {x:X2(0), y:m2.t + 12, "text-anchor":"middle", "class":"sub", text:"mostly noise"}, s2);
+      S("line", {x1:m2.l, x2:W2 - m2.r, y1:Y2(0), y2:Y2(0), "class":"axis"}, s2);
+      S("line", {x1:X2(0), x2:X2(0), y1:m2.t, y2:H2 - m2.b, "class":"axis"}, s2);
+      [-4, 4].forEach(function(v){ S("text", {x:m2.l - 5, y:Y2(v) + 4, "text-anchor":"end", "class":"tick", text:(v > 0 ? "+" : "−") + "4"}, s2); S("text", {x:X2(v), y:H2 - m2.b + 14, "text-anchor":"middle", "class":"tick", text:(v > 0 ? "+" : "−") + "4"}, s2); });
+      S("text", {x:(m2.l + W2 - m2.r) / 2, y:H2 - 4, "text-anchor":"middle", "class":"ttl", text:"measured"}, s2);
+      S("text", {transform:"translate(10," + ((m2.t + H2 - m2.b) / 2) + ") rotate(-90)", "text-anchor":"middle", "class":"ttl", text:"kept"}, s2);
+      var xs = []; for (var k = 0; k <= 160; k++) xs.push(-6 + 12 * k / 160);
+      S("path", {d:pathOf(xs, X2, function(z){ return Y2(z); }), "class":"refline"}, s2);
+      S("path", {d:pathOf(xs, X2, function(z){ return Y2(w(z) * z); }), "class":"s-meas", "stroke-width":"2.5"}, s2);
+      S("text", {x:X2(5.6), y:Y2(5.9) + 10, "text-anchor":"end", "class":"sub", text:"trust all"}, s2);
+    };
+  });
+
+  /* ================= 7. two predictions: Sankey ================= */
+  widget("w-two", function(api){
+    var st = api.st; st.m = "ALL";
+    var MET = ["PDS", "MSE", "NMAE", "FID", "REACH", "JAC"], SIDE = {PDS:"avg", MSE:"avg", NMAE:"cell", FID:"cell", REACH:"cell", JAC:"cell"};
+    var TXT = {
+      ALL:"The purple stream is the average profile: one third of the score. The amber stream is which genes change and which way: two thirds. Both pass through the same cells.",
+      avg:"Prediction 1, the average profile, feeds PDS and MSE: one third of the score. It is sized by the budget (idea 2).",
+      cell:"Prediction 2, which genes change and which way, feeds NMAE, FID, REACH and JAC: two thirds of the score. Signs come from a classifier.",
+      PDS:"PDS reads the average profile: is each knockdown's average closer to its own truth than to the others?",
+      MSE:"MSE reads the average profile: how far is it from the truth, after the refund for sampling noise?",
+      NMAE:"NMAE reads the per-gene tests: on genes that truly change, how close are our fold changes?",
+      FID:"FID reads the per-gene tests: of the genes our cells make significant, how many move the right way?",
+      REACH:"REACH reads the per-gene tests: down our ranking of p-values, how long do we stay right about direction?",
+      JAC:"JAC reads the per-gene tests: how well do our significant genes overlap the true ones?"
+    };
+    api.on("[data-metric]", function(b){ st.m = b.getAttribute("data-metric"); });
+    function choose(v){ st.m = (st.m === v) ? "ALL" : v; api.render(); }
+    api.render = function(){
+      var sel = st.m, selSide = SIDE[sel] || (sel === "avg" || sel === "cell" ? sel : null);
+      api.all("[data-metric]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-metric") === sel)); });
+      api.out("mtext", TXT[sel]);
+      var vert = api.fig.clientWidth < 600;
+      var pl = api.plot("sankey", vert ? 470 : 330, "Sankey diagram: transfer splits into two predictions, both are written into one set of cells, which six metrics read. Ribbon width is share of the final score.");
+      var svg = pl.svg, W = pl.W, H = pl.H;
+      /* layout in flow coordinates: u along the flow, v across it */
+      var CROSS = vert ? W : H - 30, V0 = vert ? 0 : 26, g3 = vert ? 8 : 14, u = (CROSS - 5 * g3) / 6;
+      var col = vert ? [[0, 58], [128, 190], [262, 320], [404, 418]] : (function(){
+        var wT = clamp(W * 0.14, 96, 128), wP = clamp(W * 0.2, 120, 176), wB = clamp(W * 0.14, 96, 128), mx = W - 74;
+        var xP = clamp(W * 0.3, wT + 70, mx), xB = clamp(W * 0.6, xP + wP + 60, mx - wB - 60);
+        return [[0, wT], [xP, xP + wP], [xB, xB + wB], [mx, mx + 14]];
+      })();
+      function P(u_, v_){ return vert ? [v_, u_] : [u_, v_]; }
+      function rectF(u0, u1, v0, v1, cls, extra){ var a = P(u0, v0), b = P(u1, v1); var o = {x:Math.min(a[0], b[0]), y:Math.min(a[1], b[1]), width:Math.abs(b[0] - a[0]), height:Math.abs(b[1] - a[1]), rx:6, "class":cls}; for (var k in extra) o[k] = extra[k]; return S("rect", o, svg); }
+      function rib(ua, va0, va1, ub, vb0, vb1, cls){
+        var um = (ua + ub) / 2;
+        var pts = [P(ua, va0), P(um, va0), P(um, vb0), P(ub, vb0), P(ub, vb1), P(um, vb1), P(um, va1), P(ua, va1)];
+        return S("path", {d:"M" + pt(pts[0]) + "C" + pt(pts[1]) + " " + pt(pts[2]) + " " + pt(pts[3]) + "L" + pt(pts[4]) + "C" + pt(pts[5]) + " " + pt(pts[6]) + " " + pt(pts[7]) + "Z", "class":cls}, svg);
+      }
+      var mid = V0 + CROSS / 2, Tv = mid - 3 * u, g1 = vert ? 14 : 22, Pv1 = mid - (6 * u + g1) / 2, Pv2 = Pv1 + 2 * u + g1, Bv = mid - 3 * u, Mv = function(k){ return V0 + k * (u + g3); };
+      function lit(side, metric){
+        if (sel === "ALL") return "";
+        if (SIDE[sel]) return (metric ? metric === sel : side === SIDE[sel]) ? " lit" : " dim";
+        return side === sel ? " lit" : " dim";
+      }
+      /* ribbons */
+      var R = [];
+      R.push([rib(col[0][1], Tv, Tv + 2 * u, col[1][0], Pv1, Pv1 + 2 * u, "f-avg rib" + lit("avg")), "avg"]);
+      R.push([rib(col[0][1], Tv + 2 * u, Tv + 6 * u, col[1][0], Pv2, Pv2 + 4 * u, "f-cell rib" + lit("cell")), "cell"]);
+      R.push([rib(col[1][1], Pv1, Pv1 + 2 * u, col[2][0], Bv, Bv + 2 * u, "f-avg rib" + lit("avg")), "avg"]);
+      R.push([rib(col[1][1], Pv2, Pv2 + 4 * u, col[2][0], Bv + 2 * u, Bv + 6 * u, "f-cell rib" + lit("cell")), "cell"]);
+      MET.forEach(function(mn, k){
+        var side = SIDE[mn];
+        var rb = rib(col[2][1], Bv + k * u, Bv + (k + 1) * u, col[3][0], Mv(k), Mv(k) + u, "f-" + side + " rib" + lit(side, mn));
+        R.push([rb, mn]);
+      });
+      R.forEach(function(rr){
+        var key = rr[1];
+        rr[0].addEventListener("click", function(){ choose(key); });
+        hover(rr[0], key === "avg" ? "<b>Average profile</b><br>one third of the score" : key === "cell" ? "<b>Which genes change, which way</b><br>two thirds of the score" : "<b>" + key + "</b><br>one sixth of the score, read from the " + (SIDE[key] === "avg" ? "average profile" : "per-gene tests"), pl.tip);
+      });
+      /* nodes */
+      function dimN(side){ return sel === "ALL" ? "" : ((SIDE[sel] || sel) === side || side === "both" ? "" : " dim"); }
+      function label(u0, u1, v0, v1, lines, cls){
+        var c = P((u0 + u1) / 2, (v0 + v1) / 2), n = lines.length;
+        lines.forEach(function(t, i){ S("text", {x:c[0], y:c[1] + 4 + (i - (n - 1) / 2) * 14, "text-anchor":"middle", "class":cls + (i ? "" : " strong"), text:t}, svg); });
+      }
+      rectF(col[0][0], col[0][1], Tv, Tv + 6 * u, "f-meas nd");
+      label(col[0][0], col[0][1], Tv, Tv + 6 * u, vert ? ["Transfer: public screens + trees"] : ["Transfer", "public screens", "+ trees"], "lab in-lab dk");
+      var n1 = rectF(col[1][0], col[1][1], Pv1, Pv1 + 2 * u, "f-avg nd" + dimN("avg"));
+      label(col[1][0], col[1][1], Pv1, Pv1 + 2 * u, vert ? ["Prediction 1", "average"] : ["Prediction 1", "average profile"], "lab on-avg");
+      var n2 = rectF(col[1][0], col[1][1], Pv2, Pv2 + 4 * u, "f-cell nd" + dimN("cell"));
+      label(col[1][0], col[1][1], Pv2, Pv2 + 4 * u, vert ? ["Prediction 2", "genes and direction"] : ["Prediction 2", "which genes change", "and which way"], "lab in-lab dk");
+      clickable(n1, "Trace the average profile", function(){ choose("avg"); });
+      clickable(n2, "Trace which genes change", function(){ choose("cell"); });
+      rectF(col[2][0], col[2][1], Bv, Bv + 6 * u, "f-ink nd");
+      label(col[2][0], col[2][1], Bv, Bv + 6 * u, vert ? ["Cell builder", "reshapes 400 real control cells"] : ["Cell builder", "reshapes 400", "control cells"], "lab on-ink");
+      MET.forEach(function(mn, k){
+        var side = SIDE[mn], on = sel === mn;
+        var b = rectF(col[3][0], col[3][1], Mv(k), Mv(k) + u, "f-" + side + " nd" + (sel !== "ALL" && !(on || (sel === side)) ? " dim" : ""), {rx:3});
+        var c = vert ? [Mv(k) + u / 2, col[3][1] + 16] : [col[3][1] + 8, Mv(k) + u / 2 + 4];
+        S("text", {x:c[0], y:c[1], "text-anchor": vert ? "middle" : "start", "class":"lab" + (on ? " strong" : ""), text:mn}, svg);
+        S("text", {x:c[0], y:c[1] + 14, "text-anchor": vert ? "middle" : "start", "class":"sub", text:"1/6"}, svg);
+        clickable(b, "Trace " + mn, function(){ choose(mn); });
+      });
+      if (!vert){
+        [["TRANSFER", 0], ["TWO PREDICTIONS", 1], ["ONE SET OF CELLS", 2], ["SIX METRICS", 3]].forEach(function(h){
+          S("text", {x:h[1] === 3 ? W : col[h[1]][0], y:12, "text-anchor": h[1] === 3 ? "end" : "start", "class":"grp", text:h[0]}, svg);
+        });
+      }
+    };
+  });
+
+  /* ================= 8. same totals, different spread ================= */
+  widget("w-spread", function(api){
+    var st = api.st; st.dir = "up";
+    var CF = [0.5015, 0.2535, 0.118, 0.0638, 0.031, 0.0145, 0.009, 0.0088], GF = [0.4575, 0.1975, 0.14, 0.0925, 0.0575, 0.015, 0.015, 0.025];
+    function fromFrac(fr, n){
+      var cnt = fr.map(function(f){ return Math.round(f * n); }); cnt[0] += n - sum(cnt);
+      var a = []; cnt.forEach(function(c, v){ for (var k = 0; k < c; k++) a.push(v); }); return a;
+    }
+    var ctrl = fromFrac(CF, 2000), upStart = shuffle(fromFrac(GF, 400), rng(3)), r5 = rng(5);
+    var downStart = shuffle(fromFrac(CF, 400), rng(4)).map(function(v){ var k = 0; for (var j = 0; j < v; j++) if (r5() < 0.65) k++; return k; });
+    var ord = shuffle(Array.apply(null, {length:400}).map(function(_, i){ return i; }), rng(6));
+    function zeros(a){ var z = 0; for (var i = 0; i < a.length; i++) if (!a[i]) z++; return z / a.length; }
+    function moves(start, dir){
+      var a = start.slice(), mv = [], guard = 0, j, idx;
+      while (guard++ < 4000){
+        var from = -1, to = -1, z = zeros(a);
+        if (dir === "up"){
+          if (z <= 0.18) break;
+          var mx = -1; for (j = 0; j < 400; j++){ idx = ord[j]; if (a[idx] > mx){ mx = a[idx]; from = idx; } }
+          if (mx < 2) break;
+          for (j = 0; j < 400; j++){ idx = ord[(j + mv.length * 7) % 400]; if (a[idx] === 0){ to = idx; break; } }
+        } else {
+          if (z >= 0.85) break;
+          for (j = 0; j < 400; j++){ idx = ord[(j + mv.length * 7) % 400]; if (a[idx] === 1){ from = idx; break; } }
+          if (from < 0) break;
+          for (j = 0; j < 400; j++){ idx = ord[(j * 3 + mv.length * 11) % 400]; if (idx !== from && a[idx] >= 1){ to = idx; break; } }
+        }
+        if (from < 0 || to < 0) break;
+        a[from]--; a[to]++; mv.push([from, to]);
+      }
+      return mv;
+    }
+    var MV = {up:moves(upStart, "up"), down:moves(downStart, "down")};
+    var ctrlMean = sum(ctrl) / ctrl.length;
+    function stateAt(dir, a){
+      var start = dir === "up" ? upStart : downStart, mv = MV[dir], k = Math.round(a * mv.length), arr = start.slice();
+      for (var i = 0; i < k; i++){ arr[mv[i][0]]--; arr[mv[i][1]]++; }
+      return arr;
+    }
+    var TR = {};
+    ["up", "down"].forEach(function(dir){
+      TR[dir] = [];
+      for (var s = 0; s <= 50; s++){ var arr = stateAt(dir, s / 50), t = mwu(arr, ctrl); TR[dir].push({mean:sum(arr) / 400, lp:-Math.log10(Math.max(t.p, 1e-300))}); }
+    });
+    var LPMAX = Math.max.apply(null, TR.up.concat(TR.down).map(function(x){ return x.lp; }));
+    api.on("[data-dir]", function(b){ st.dir = b.getAttribute("data-dir"); });
+    api.render = function(){
+      api.press("[data-dir]", "data-dir", st.dir);
+      var a = stateAt(st.dir, st.a), tot = sum(a), test = mwu(a, ctrl), dc = st.dir;
+      api.out("a", pct(st.a));
+      api.out("mean", (tot / 400).toFixed(2) + " vs " + ctrlMean.toFixed(2)); api.out("tot", String(tot));
+      api.out("zero", pct(zeros(a)) + " vs " + pct(zeros(ctrl)));
+      api.out("p", pfmt(test.p)); api.out("sees", Math.abs(test.z) < 1.96 ? "no clear change" : (test.z > 0 ? "up" : "down"));
+      /* 400 cells */
+      var pl = api.plot("cells", function(W){ return Math.min(18, Math.floor((W - 4) / 20)) * 20 + 4; }, "Our 400 cells for one gene; hollow dots have zero counts, darker dots more counts.");
+      var p = Math.min(18, Math.floor((pl.W - 4) / 20)), rad = p * 0.36, OP = [0, 0.3, 0.5, 0.68, 0.84, 1];
+      a.forEach(function(v, i){
+        var x = (i % 20) * p + p / 2 + 2, y = Math.floor(i / 20) * p + p / 2 + 2;
+        if (v === 0) S("circle", {cx:x, cy:y, r:rad - 0.6, "class":"c0"}, pl.svg);
+        else S("circle", {cx:x, cy:y, r:rad, "class":"f-" + dc, "fill-opacity":OP[Math.min(v, 5)]}, pl.svg);
+      });
+      /* population pyramid */
+      var pp = api.plot("pyr", 260, "Back-to-back bars: share of cells at each count, real control cells on the left, ours on the right.");
+      var sp = pp.svg, Wp = pp.W, Hp = pp.H, cxp = Wp / 2, mid = 14, rowH = (Hp - 30) / 8, Xs = lin(0, 0.9, 0, cxp - mid - 34);
+      S("text", {x:cxp - mid - 2, y:12, "text-anchor":"end", "class":"lab", text:"← control cells"}, sp);
+      S("text", {x:cxp + mid + 2, y:12, "class":"lab", text:"ours →"}, sp);
+      function frac(arr, v){ var c = 0; arr.forEach(function(x){ if (v === 7 ? x >= 7 : x === v) c++; }); return c / arr.length; }
+      for (var v = 0; v < 8; v++){
+        var y = Hp - 6 - (v + 1) * rowH, f = frac(a, v), fc = frac(ctrl, v), bh = Math.max(4, rowH - 6);
+        S("text", {x:cxp, y:y + rowH / 2 + 4, "text-anchor":"middle", "class":"tick", text: v === 7 ? "7+" : String(v)}, sp);
+        S("path", {d:hbarL(cxp - mid, y + (rowH - bh) / 2, cxp - mid - Xs(fc), bh, 3), "class":"f-noise"}, sp);
+        S("path", {d:hbar(cxp + mid, y + (rowH - bh) / 2, cxp + mid + Xs(f), bh, 3), "class":"f-" + dc}, sp);
+        if (fc > 0.004) S("text", {x:cxp - mid - Xs(fc) - 4, y:y + rowH / 2 + 4, "text-anchor":"end", "class":"tick", text:pct(fc)}, sp);
+        if (f > 0.004) S("text", {x:cxp + mid + Xs(f) + 4, y:y + rowH / 2 + 4, "class":"tick", text:pct(f)}, sp);
+        var h = S("rect", {x:0, y:y, width:Wp, height:rowH, "class":"hit"}, sp);
+        hover(h, "<b>" + (v === 7 ? "7 or more" : v) + " counts</b><br>control " + (fc * 100).toFixed(1) + "% of cells, ours " + (f * 100).toFixed(1) + "%", pp.tip);
+      }
+      /* small multiples: mean (flat) and evidence (rising) */
+      var wide = api.fig.clientWidth >= 560;
+      var pt3 = api.plot("trace", wide ? 150 : 2 * 128, "Two small charts against how much we rearrange: the mean count stays flat, the evidence of change rises.");
+      var s3 = pt3.svg, W3 = pt3.W, tr = TR[dc], cur = Math.round(st.a * 50);
+      [["Mean count per cell", "mean"], ["Evidence of change, −log₁₀ p", "lp"]].forEach(function(pn, k){
+        var pw = wide ? (W3 - 16) / 2 : W3, ph = wide ? 150 : 128, ox = wide ? k * (pw + 16) : 0, oy = wide ? 0 : k * ph;
+        var mg = {l:34, r:10, t:24, b:24}, Xp = lin(0, 50, ox + mg.l, ox + pw - mg.r);
+        var top = k ? Math.ceil(LPMAX / 5) * 5 : 2 * ctrlMean, Yp = lin(0, top, oy + ph - mg.b, oy + mg.t);
+        S("text", {x:ox, y:oy + 12, "class":"lab", text:pn[0]}, s3);
+        var ticks = k ? [0, top / 2, top] : [0, ctrlMean, 2 * ctrlMean];
+        ticks.forEach(function(v, i){ S("line", {x1:ox + mg.l, x2:ox + pw - mg.r, y1:Yp(v), y2:Yp(v), "class": i ? "grid" : "axis"}, s3); S("text", {x:ox + mg.l - 6, y:Yp(v) + 4, "text-anchor":"end", "class":"tick", text: k ? String(Math.round(v)) : v.toFixed(1)}, s3); });
+        S("text", {x:ox + mg.l, y:oy + ph - mg.b + 15, "class":"tick", text:"0%"}, s3);
+        S("text", {x:ox + pw - mg.r, y:oy + ph - mg.b + 15, "text-anchor":"end", "class":"tick", text:"100% rearranged"}, s3);
+        if (k){ S("line", {x1:ox + mg.l, x2:ox + pw - mg.r, y1:Yp(1.3), y2:Yp(1.3), "class":"refline"}, s3); S("text", {x:ox + pw - mg.r, y:Yp(1.3) - 4, "text-anchor":"end", "class":"sub", text:"p = 0.05"}, s3); }
+        else {
+          S("line", {x1:ox + mg.l, x2:ox + pw - mg.r, y1:Yp(ctrlMean), y2:Yp(ctrlMean), "class":"refline"}, s3);
+          var above = tr[0].mean > ctrlMean;
+          S("text", {x:ox + pw - mg.r, y:Yp(ctrlMean) + (above ? 14 : -5), "text-anchor":"end", "class":"sub", text:"control cells"}, s3);
+          S("text", {x:ox + pw - mg.r, y:Yp(tr[0].mean) + (above ? -6 : 14), "text-anchor":"end", "class":"sub", text:"ours, at every step"}, s3);
+        }
+        var idx = []; for (var j = 0; j <= 50; j++) idx.push(j);
+        S("path", {d:pathOf(idx, Xp, function(j){ return Yp(tr[j][pn[1]]); }), "class": k ? "s-" + dc : "s-avg", "stroke-width":"2.5"}, s3);
+        S("circle", {cx:Xp(cur), cy:Yp(tr[cur][pn[1]]), r:6.5, "class":"ring"}, s3);
+        S("circle", {cx:Xp(cur), cy:Yp(tr[cur][pn[1]]), r:3.5, "class": k ? "f-" + dc : "f-avg"}, s3);
+      });
+    };
+  });
+
+  /* ================= 9. far enough to be seen: contour heatmap + Marimekko ================= */
+  widget("w-floor", function(api){
+    var st = api.st, LIB = [2000, 2000, 8000, 8000], START = [1, 1, 3, 3];
+    st.cnt = START.slice();
+    var LX0 = Math.log10(5), LX1 = Math.log10(5000);
+    function cpmOf(v){ return 5 * Math.pow(1000, v); }
+    function floorOf(x, q){ return 0.8 * delta(x) * (1 + 0.8 * q); }
+    var FMIN = floorOf(5000, 0), FMAX = floorOf(5, 1);
+    function meanCpm(c){ return sum(c.map(function(x, i){ return x / LIB[i] * 1e6; })) / c.length; }
+    function move(toShallow){
+      var c = st.cnt, from = -1, to = -1;
+      var src = toShallow ? [2, 3] : [0, 1], dst = toShallow ? [0, 1] : [2, 3];
+      src.forEach(function(i){ if (c[i] > 0 && (from < 0 || c[i] > c[from])) from = i; });
+      dst.forEach(function(i){ if (to < 0 || c[i] < c[to]) to = i; });
+      if (from >= 0){ c[from]--; c[to]++; }
+    }
+    api.on('[data-act="toS"]', function(){ move(true); });
+    api.on('[data-act="toD"]', function(){ move(false); });
+    api.on('[data-act="reset4"]', function(){ st.cnt = START.slice(); });
+    api.render = function(){
+      var x = cpmOf(st.cpm), d = delta(x), fl = floorOf(x, st.conf);
+      api.out("cpm", x < 100 ? x.toFixed(0) : String(Math.round(x / 10) * 10)); api.out("conf", pct(st.conf));
+      api.out("det", "×" + Math.pow(2, d).toFixed(2)); api.out("fl", "×" + Math.pow(2, fl).toFixed(2));
+      /* heatmap with contours */
+      var pl = api.plot("heat", function(W){ return W < 480 ? 250 : 280; }, "Heatmap of our floor over expression (log scale) and confidence, with contour lines; the ring marks the chosen gene.");
+      var svg = pl.svg, W = pl.W, H = pl.H, m = {l:46, r:12, t:30, b:42};
+      var X = function(v){ return m.l + (W - m.l - m.r) * (Math.log10(v) - LX0) / (LX1 - LX0); }, Y = lin(0, 1, H - m.b, m.t);
+      var NC = 44, NR = 14, cw = (W - m.l - m.r) / NC, ch = (H - m.t - m.b) / NR;
+      for (var i = 0; i < NC; i++) for (var j = 0; j < NR; j++){
+        var xv = Math.pow(10, LX0 + (LX1 - LX0) * (i + 0.5) / NC), qv = (j + 0.5) / NR, f = floorOf(xv, qv);
+        S("rect", {x:f1(m.l + i * cw), y:f1(Y(0) - (j + 1) * ch), width:f1(cw + 0.6), height:f1(ch + 0.6), "class":"f-cell", "fill-opacity":(0.05 + 0.9 * (f - FMIN) / (FMAX - FMIN)).toFixed(3)}, svg);
+      }
+      [1.1, 1.2, 1.35, 1.5].forEach(function(lv){
+        var L2 = Math.log2(lv), pts = [];
+        for (var k = 0; k <= 160; k++){
+          var xv = Math.pow(10, LX0 + (LX1 - LX0) * k / 160), q = (L2 / (0.8 * delta(xv)) - 1) / 0.8;
+          if (q >= 0 && q <= 1) pts.push([X(xv), Y(q)]);
+        }
+        if (pts.length > 1){
+          S("path", {d:"M" + pts.map(pt).join("L"), "class":"contour"}, svg);
+          var lp = pts[Math.floor(pts.length * 0.5)];
+          S("text", {x:lp[0], y:lp[1] - 4, "text-anchor":"middle", "class":"clab halo", text:"×" + lv}, svg);
+        }
+      });
+      S("rect", {x:m.l, y:m.t, width:W - m.l - m.r, height:H - m.t - m.b, fill:"none", "class":"axis"}, svg);
+      [0, 0.5, 1].forEach(function(v){ S("text", {x:m.l - 7, y:Y(v) + 4, "text-anchor":"end", "class":"tick", text:pct(v)}, svg); });
+      xTicks(svg, X, W < 420 ? [5, 50, 500, 5000] : [5, 10, 50, 100, 500, 1000, 5000], H - m.b + 16, function(v){ return v >= 1000 ? v / 1000 + "k" : String(v); });
+      axisTitles(svg, W, H, m, "expression in control cells (CPM, log scale)", "our confidence");
+      /* colour legend */
+      var lw = Math.min(140, W * 0.4), lx = W - m.r - lw;
+      for (var s = 0; s < 10; s++) S("rect", {x:lx + s * lw / 10, y:8, width:lw / 10 + 0.5, height:9, "class":"f-cell", "fill-opacity":(0.05 + 0.9 * s / 9).toFixed(3)}, svg);
+      S("text", {x:lx - 6, y:16, "text-anchor":"end", "class":"tick", text:"×" + Math.pow(2, FMIN).toFixed(2)}, svg);
+      S("text", {x:lx + lw, y:27, "text-anchor":"end", "class":"tick", text:"×" + Math.pow(2, FMAX).toFixed(2)}, svg);
+      S("text", {x:m.l, y:16, "class":"sub", text:"floor (fold change)"}, svg);
+      /* chosen gene */
+      S("line", {x1:X(x), x2:X(x), y1:Y(st.conf), y2:H - m.b, "class":"cross"}, svg);
+      S("line", {x1:m.l, x2:X(x), y1:Y(st.conf), y2:Y(st.conf), "class":"cross"}, svg);
+      S("circle", {cx:X(x), cy:Y(st.conf), r:9, "class":"ring", "stroke-width":"2.5"}, svg);
+      S("circle", {cx:X(x), cy:Y(st.conf), r:4, "class":"f-ink"}, svg);
+      var hit = S("rect", {x:m.l, y:m.t, width:W - m.l - m.r, height:H - m.t - m.b, "class":"hit"}, svg);
+      clickable(hit, "Pick a gene on the heatmap; use the sliders for exact values", function(ev){
+        if (!ev || ev.clientX == null) return;
+        var bx = pl.host.getBoundingClientRect(), xx = ev.clientX - bx.left, yy = ev.clientY - bx.top;
+        var vx = clamp((xx - m.l) / (W - m.l - m.r), 0, 1), vq = clamp((H - m.b - yy) / (H - m.t - m.b), 0, 1);
+        api.set("cpm", vx.toFixed(3)); api.set("conf", (Math.round(vq * 20) / 20).toFixed(2)); api.render();
+      });
+      hover(hit, function(ev){
+        var bx = pl.host.getBoundingClientRect(), xx = ev.clientX - bx.left, yy = ev.clientY - bx.top;
+        var vx = clamp((xx - m.l) / (W - m.l - m.r), 0, 1), vq = clamp((H - m.b - yy) / (H - m.t - m.b), 0, 1), xc = cpmOf(vx);
+        return "<b>" + Math.round(xc) + " CPM, " + pct(vq) + " confident</b><br>floor ×" + Math.pow(2, floorOf(xc, vq)).toFixed(2) + " · click to pick";
+      }, pl.tip);
+      /* Marimekko */
+      var c = st.cnt, mc = meanCpm(c), m0 = meanCpm(START);
+      api.out("tot4", String(sum(c))); api.out("mcpm", Math.round(mc).toLocaleString("en-US"));
+      api.out("fc4", "×" + (mc / m0).toFixed(2));
+      api.all('[data-act="toS"]').forEach(function(b){ b.disabled = c[2] + c[3] === 0; });
+      api.all('[data-act="toD"]').forEach(function(b){ b.disabled = c[0] + c[1] === 0; });
+      var pk = api.plot("mekko", 274, "Marimekko of four cells: column width is the cell's depth, block area is counts of our gene, block height is its CPM. Mean CPM " + Math.round(mc) + ".");
+      var sk = pk.svg, Wk = pk.W, Hk = pk.H, mk = {l:44, r:6, t:14, b:56}, gp = 6;
+      var Yk = lin(0, 4000, Hk - mk.b, mk.t), totLib = sum(LIB), avail = Wk - mk.l - mk.r - 3 * gp, xk = mk.l;
+      yGrid(sk, Yk, [0, 1000, 2000, 3000, 4000], mk.l, Wk - mk.r, function(v){ return v ? v / 1000 + "k" : "0"; });
+      S("text", {transform:"translate(11," + ((mk.t + Hk - mk.b) / 2) + ") rotate(-90)", "text-anchor":"middle", "class":"ttl", text:"CPM in that cell"}, sk);
+      var narrow = avail * 2000 / totLib < 70;
+      c.forEach(function(n, i){
+        var w = avail * LIB[i] / totLib, cpm = n / LIB[i] * 1e6, hk = Yk(0) - Yk(1e6 / LIB[i]);
+        S("rect", {x:xk, y:mk.t, width:w, height:Yk(0) - mk.t, rx:3, "class":"f-surf"}, sk);
+        for (var k = 0; k < n; k++){
+          var y1 = Yk(0) - (k + 1) * hk, hh = Math.max(1.5, hk - (hk > 6 ? 2 : 1));
+          S("rect", {x:xk + 1, y:y1 + (hk - hh), width:w - 2, height:hh, rx:hk > 8 ? 3 : 1, "class":"f-cell"}, sk);
+        }
+        S("text", {x:xk + w / 2, y:Hk - mk.b + 44, "text-anchor":"middle", "class":"val strong", text:Math.round(cpm).toLocaleString("en-US")}, sk);
+        var lab = narrow ? (i < 2 ? "S" + (i + 1) : "D" + (i - 1)) : (i < 2 ? "shallow" : "deep");
+        S("text", {x:xk + w / 2, y:Hk - mk.b + 15, "text-anchor":"middle", "class":"lab", text:lab}, sk);
+        S("text", {x:xk + w / 2, y:Hk - mk.b + 29, "text-anchor":"middle", "class":"sub", text: narrow ? (i < 2 ? "2k" : "8k") : LIB[i].toLocaleString("en-US") + " counts"}, sk);
+        var h = S("rect", {x:xk, y:mk.t, width:w, height:Yk(0) - mk.t, "class":"hit"}, sk);
+        hover(h, "<b>" + (i < 2 ? "Shallow" : "Deep") + " cell</b><br>" + LIB[i].toLocaleString("en-US") + " counts in all<br>" + n + " of our gene = " + Math.round(cpm).toLocaleString("en-US") + " CPM", pk.tip);
+        xk += w + gp;
+      });
+      S("text", {x:mk.l - 6, y:Hk - mk.b + 44, "text-anchor":"end", "class":"sub", text:"CPM"}, sk);
+      S("line", {x1:mk.l, x2:Wk - mk.r, y1:Yk(m0), y2:Yk(m0), "class":"refline"}, sk);
+      S("line", {x1:mk.l, x2:Wk - mk.r, y1:Yk(mc), y2:Yk(mc), "class":"l-ink", "stroke-dasharray":"7 4"}, sk);
+      S("text", {x:Wk - mk.r - 4, y:Yk(mc) - 6, "text-anchor":"end", "class":"note halo", text:"mean the scorer reads: " + Math.round(mc)}, sk);
+    };
+  });
+
+  /* ================= 10. results: dot plot + parallel coordinates + slope ================= */
+  widget("w-results", function(api){
+    var st = api.st; st.sel = 0;
+    var MET = ["PDS", "MSE", "NMAE", "FID", "REACH", "JAC"], SIDE = ["avg", "avg", "cell", "cell", "cell", "cell"];
+    var TOP = [
+      {n:"Illumina BioInsight", sh:"Illumina", s:.4399, v:[.8313, .6842, .4399, .1908, .4288, .0642], note:"Statistical transfer from an atlas of 200+ cell lines"},
+      {n:"FlowState", sh:"FlowState", s:.3348, v:[.8363, .3632, .3286, .1695, .3128, -.0018], note:"222 public datasets, no pretrained model"},
+      {n:"X-team", sh:"X-team", s:.3263, v:[.7346, .4681, .3038, .0659, .3186, .0667], note:"X-Cell, 4.9 billion parameters, weighting measured effects"},
+      {n:"Obradovic Lab", sh:"Obradovic", s:.3243},
+      {n:"C-team (us)", sh:"us", s:.3193, v:[.7907, .3301, .3045, .1792, .2911, .0205], us:true, note:"A transfer map and gradient-boosted trees; no neural network"},
+      {n:"Aginglab.com", sh:"Aginglab", s:.3175},
+      {n:"TAO", sh:"TAO", s:.3150}
+    ];
+    var US = TOP[4];
+    var VT = [["PDS", .833, .7907, "avg"], ["MSE", .469, .3301, "avg"], ["NMAE", .214, .3045, "cell"], ["FID", .093, .1792, "cell"], ["REACH", .276, .2911, "cell"], ["JAC", .020, .0205, "cell"], ["Overall", .3175, .3193, "all"]];
+    function pick(i){ st.sel = i; api.render(); }
+    api.render = function(){
+      var sel = TOP[st.sel];
+      var txt = sel.us ? "C-team: 0.3193, fifth of 805. " + sel.note + "." :
+        sel.n + ": " + sel.s.toFixed(4) + " (" + (sel.s >= US.s ? "+" : "−") + Math.abs(sel.s - US.s).toFixed(4) + " vs us)" + (sel.note ? ". " + sel.note + "." : ". No per-metric scores were published for this team.");
+      api.out("rtext", txt);
+      /* dot plot */
+      var pl = api.plot("top", 7 * 30 + 30, "Dot plot of the final top seven; click a team to compare its metrics with ours.");
+      var svg = pl.svg, W = pl.W, labW = Math.max(118, Math.min(170, W * 0.4)), X = lin(0.30, 0.45, labW, W - 44), y0 = 4;
+      [0.30, 0.35, 0.40, 0.45].forEach(function(v, i){
+        S("line", {x1:X(v), x2:X(v), y1:y0, y2:y0 + 7 * 30, "class": i ? "grid" : "axis"}, svg);
+        S("text", {x:X(v), y:y0 + 7 * 30 + 16, "text-anchor":"middle", "class":"tick", text:v.toFixed(2)}, svg);
+      });
+      TOP.forEach(function(t, i){
+        var y = y0 + i * 30 + 15, on = i === st.sel;
+        if (on) S("rect", {x:0, y:y - 13, width:W, height:26, rx:5, "class":"hover-bg"}, svg);
+        S("text", {x:4, y:y + 4, "class":"tick", text:String(i + 1)}, svg);
+        S("text", {x:20, y:y + 4, "class":"lab" + (t.us || on ? " strong" : ""), text:W < 380 ? t.sh : t.n}, svg);
+        S("line", {x1:X(0.30), x2:X(t.s), y1:y, y2:y, "class":"axis", "stroke-width":"2"}, svg);
+        if (on && !t.us) S("circle", {cx:X(t.s), cy:y, r:10, "class":"ring"}, svg);
+        S("circle", {cx:X(t.s), cy:y, r:t.us ? 7.5 : 6, "class": t.us ? "f-ink" : on ? "f-ink2" : "f-noise"}, svg);
+        S("text", {x:X(t.s) + 12, y:y + 4, "class":"val" + (t.us ? " strong" : ""), text:t.s.toFixed(4)}, svg);
+        var h = S("rect", {x:0, y:y - 15, width:W, height:30, "class":"hit"}, svg);
+        clickable(h, "Compare " + t.n + " with C-team", function(){ pick(i); });
+      });
+      var yU = y0 + 4 * 30 + 15 + 12, xP = X(TOP[2].s);
+      S("path", {d:"M" + f1(X(US.s)) + "," + (yU - 3) + "V" + yU + "H" + f1(xP) + "V" + (yU - 3), "class":"l-ink2"}, svg);
+      S("text", {x:xP + 4, y:yU + 3, "class":"sub", text:"0.007 to the podium"}, svg);
+      /* parallel coordinates */
+      var pp = api.plot("pc", 7 * 30 + 30, "Parallel coordinates: six scaled metrics for four teams; purple axes read the average, amber axes the cells.");
+      var s2 = pp.svg, W2 = pp.W, H2 = pp.H, mt = 40, mb = 14, ml = 30, mr = W2 < 380 ? 68 : 62;
+      var XA = function(j){ return ml + (W2 - ml - mr) * j / 5; }, Y2 = lin(-0.05, 0.9, H2 - mb, mt);
+      MET.forEach(function(mn, j){
+        S("rect", {x:XA(j) - 12, y:mt - 6, width:24, height:H2 - mb - mt + 12, rx:12, "class":"t-" + SIDE[j]}, s2);
+        S("circle", {cx:XA(j), cy:7, r:4, "class":"f-" + SIDE[j]}, s2);
+        S("text", {x:XA(j), y:26, "text-anchor":"middle", "class":"lab", "font-size": W2 < 380 ? "10.5" : "12", text:mn}, s2);
+        S("line", {x1:XA(j), x2:XA(j), y1:mt - 6, y2:H2 - mb + 6, "class":"axis"}, s2);
+      });
+      [0, 0.4, 0.8].forEach(function(v){ S("text", {x:ml - 16, y:Y2(v) + 4, "text-anchor":"end", "class":"tick", text:v.toFixed(1)}, s2); S("line", {x1:ml - 12, x2:W2 - mr + 6, y1:Y2(v), y2:Y2(v), "class":"grid", "stroke-dasharray":"2 3"}, s2); });
+      var withV = [0, 1, 2, 4];
+      function line(t){ return "M" + t.v.map(function(v, j){ return f1(XA(j)) + "," + f1(Y2(v)); }).join("L"); }
+      var order = withV.filter(function(i){ return i !== st.sel && !TOP[i].us; }).concat(withV.filter(function(i){ return i === st.sel && !TOP[i].us; })).concat([4]);
+      order.forEach(function(i){
+        var t = TOP[i], cls = t.us ? "pc us" : i === st.sel ? "pc sel" : "pc oth";
+        S("path", {d:line(t), "class":cls}, s2);
+        if (t.us || i === st.sel) t.v.forEach(function(v, j){ S("circle", {cx:XA(j), cy:Y2(v), r:t.us ? 4.5 : 3.5, "class": t.us ? "f-ink" : "f-ink2"}, s2); });
+      });
+      withV.forEach(function(i){
+        var t = TOP[i], h = S("path", {d:line(t), "class":"hitl"}, s2);
+        clickable(h, "Compare " + t.n + " with C-team", function(){ pick(i); });
+        hover(h, "<b>" + t.n + "</b><br>" + MET.map(function(mn, j){ return mn + " <span class='m'>" + t.v[j].toFixed(3) + "</span>"; }).join("<br>"), pp.tip);
+      });
+      var lastY = [{y:Y2(US.v[5]) + 4, t:"us", cls:"val strong"}];
+      if (!sel.us && sel.v) lastY.push({y:Y2(sel.v[5]) + 4, t:sel.sh, cls:"val"});
+      declutter(lastY, 13, mt, H2 - mb + 8).forEach(function(o){ S("text", {x:XA(5) + 8, y:o.y, "class":o.cls, text:o.t}, s2); });
+      /* slope chart */
+      var ps = api.plot("slope", 270, "Slope chart of our six metrics and the overall score: validation lines on the left, test lines on the right.");
+      var s3 = ps.svg, W3 = ps.W, H3 = ps.H, lw = W3 < 420 ? 98 : 108, xa = lw, xb = W3 - lw, Y3 = lin(0, 0.9, H3 - 12, 44);
+      S("text", {x:xa, y:14, "text-anchor":"middle", "class":"lab strong", text:"validation"}, s3);
+      S("text", {x:xa, y:28, "text-anchor":"middle", "class":"sub", text: W3 < 420 ? "0.3175" : "Jurkat, HeLa, CAL-33"}, s3);
+      S("text", {x:xb, y:14, "text-anchor":"middle", "class":"lab strong", text:"test"}, s3);
+      S("text", {x:xb, y:28, "text-anchor":"middle", "class":"sub", text: W3 < 420 ? "0.3193" : "AC16, MOLM-13, U-87MG"}, s3);
+      S("line", {x1:xa, x2:xa, y1:40, y2:H3 - 8, "class":"axis"}, s3);
+      S("line", {x1:xb, x2:xb, y1:40, y2:H3 - 8, "class":"axis"}, s3);
+      var LL = [], RR = [];
+      VT.forEach(function(row){
+        var cls = row[3] === "all" ? "l-ink" : "s-" + row[3];
+        var la = {d:"M" + xa + "," + f1(Y3(row[1])) + "L" + xb + "," + f1(Y3(row[2])), "class":cls};
+        if (row[3] === "all") la["stroke-dasharray"] = "6 4";
+        S("path", la, s3);
+        S("circle", {cx:xa, cy:Y3(row[1]), r:4, "class": row[3] === "all" ? "f-ink" : "f-" + row[3]}, s3);
+        S("circle", {cx:xb, cy:Y3(row[2]), r:4, "class": row[3] === "all" ? "f-ink" : "f-" + row[3]}, s3);
+        var h = S("path", {d:"M" + xa + "," + f1(Y3(row[1])) + "L" + xb + "," + f1(Y3(row[2])), "class":"hitl"}, s3);
+        hover(h, "<b>" + row[0] + "</b><br>validation <span class='m'>" + row[1].toFixed(3) + "</span> → test <span class='m'>" + row[2].toFixed(3) + "</span> (" + sg(row[2] - row[1], 3) + ")", ps.tip);
+        LL.push({y:Y3(row[1]) + 4, t:row[0] + " " + row[1].toFixed(2), b:row[3] === "all"});
+        RR.push({y:Y3(row[2]) + 4, t:row[2].toFixed(2) + " " + row[0], b:row[3] === "all"});
+      });
+      declutter(LL, 13, 48, H3 - 4).forEach(function(o){ S("text", {x:xa - 9, y:o.y, "text-anchor":"end", "class": o.b ? "val strong" : "val", text:o.t}, s3); });
+      declutter(RR, 13, 48, H3 - 4).forEach(function(o){ S("text", {x:xb + 9, y:o.y, "class": o.b ? "val strong" : "val", text:o.t}, s3); });
+    };
+  });
+
+  /* ---------- contents: highlight the section in view ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  var byId = {}; links.forEach(function(a){ byId[a.getAttribute("href").slice(1)] = a; });
+  if (window.IntersectionObserver){
+    var obs = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if (!e.isIntersecting) return;
+        var a = byId[e.target.id]; if (!a) return;
+        links.forEach(function(x){ x.classList.remove("on"); });
+        a.classList.add("on");
+      });
+    }, {rootMargin:"-15% 0px -75% 0px"});
+    Object.keys(byId).forEach(function(id){ var el = document.getElementById(id); if (el) obs.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>
